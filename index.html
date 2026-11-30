@@ -4018,7 +4018,7 @@ window.APP_CONFIG = {
     return out;
   }
 
-  var mercadoFirma = "";
+  var mercadoFirma = "", mercadoBase = [];
 
   function computeMercado() {
     /* Los promedios y la rejilla dependen solo del periodo y del padrón cargado,
@@ -4042,6 +4042,11 @@ window.APP_CONFIG = {
        $23.6895), así que ningún material comercial salió con un precio malo.
        unicas() es idempotente: la rejilla no cambia de comportamiento. */
     var base = unicas(periodRows());
+    /* ERROR 27. universoLocal() reconstruia su universo con periodRows() CRUDO.
+       Se publica aqui el conjunto YA colapsado y memorizado por firma, para que
+       haya UNA sola definicion de "el padron del periodo vigente" —la leccion
+       del error 15— y para no colapsar 96,892 filas en cada llamada. */
+    mercadoBase = base;
     var firma = state.period + "|" + base.length + "|" + (state.updatedAt ? state.updatedAt.getTime() : 0) +
                 "|" + (CFG.RADIO_KM || 0);
     if (firma === mercadoFirma) return;
@@ -4970,10 +4975,24 @@ window.APP_CONFIG = {
      9. Explorador de estaciones
      --------------------------------------------------------- */
 
+  /* ERROR 26 (24 de noviembre de 2026). tableRows tiene DOS llamadores y solo
+     uno pasaba el conjunto colapsado:
+
+       renderTable(est)      -> estaciones unicas, correcto
+       exportarCsv()         -> tableRows(scoped()), los 7 cortes crudos
+
+     Con "Todos los periodos" la tabla declaraba 13,854 estaciones y el boton
+     de exportar descargaba 96,877 renglones: la misma estacion siete veces,
+     una por corte. El CSV es el archivo que viaja a material comercial.
+
+     El colapso va ADENTRO, no en el llamador: colapsar en el llamador obliga a
+     recordarlo en el siguiente que se escriba, y eso ya fallo cinco veces
+     (errores 13, 18, 19, 20, 21). unicas() es idempotente y conserva el corte
+     mas reciente, asi que renderTable —que ya manda est— no cambia. */
   function tableRows(rows) {
     var q = slug(state.search);
     var p = state.product;
-    var list = rows.filter(function (r) {
+    var list = unicas(rows || []).filter(function (r) {
       if ($("onlyProduct").checked && r[p] === null) return false;
       if (!q) return true;
       return (r._s || "").indexOf(q) > -1;
@@ -5065,8 +5084,19 @@ window.APP_CONFIG = {
     if (!list.length) $("emptyTable").textContent = "Sin resultados. Ajusta la búsqueda o los filtros.";
     var head = $("spreadHead");
     if (head) head.childNodes[0].nodeValue = "Δ " + PRODUCTS[p].label + " vs. local ";
-    $("tableCount").textContent = list.length.toLocaleString("es-MX") +
-      (list.length === 1 ? " estación listada" : " estaciones listadas") + " · " +
+    /* P6. Con el buscador activo, "124 estaciones listadas" no dice de cuantas.
+       El denominador es lo que pasa el filtro GEOGRAFICO y el de producto, antes
+       del buscador —no state.rows, que incluiria lo que el filtro ya descarto. */
+    var hayBusqueda = !!slug(state.search);
+    var baseFiltro = $("onlyProduct").checked
+      ? unicas(rows || []).filter(function (r) { return r[p] !== null; }).length
+      : unicas(rows || []).length;
+    $("tableCount").textContent =
+      (hayBusqueda
+        ? list.length.toLocaleString("es-MX") + " de " + baseFiltro.toLocaleString("es-MX") +
+          (baseFiltro === 1 ? " estación que pasa el filtro" : " estaciones que pasan el filtro")
+        : list.length.toLocaleString("es-MX") +
+          (list.length === 1 ? " estación listada" : " estaciones listadas")) + " · " +
       (state.period ? fmtPeriod(state.period) : "todos los periodos") +
       (state.municipio ? " · " + (state.municipio === SIN_UBICACION ? "sin municipio" : state.municipio) : "") +
       (state.estado ? " · " + (state.estado === SIN_UBICACION ? "sin ubicación" : state.estado) : "") +
@@ -6416,9 +6446,12 @@ window.APP_CONFIG = {
      9 ter. Gestor de mis estaciones (modal) y resumen multiestación
      --------------------------------------------------------- */
 
+  /* ERROR 28. Alimenta "Mis estaciones" y el briefing de postura comercial.
+     Mismo enc[0] sobre el orden del archivo: el precio propio del briefing podia
+     ser del corte mas viejo de la ventana. */
   function filaPorPermiso(permiso) {
     var k = permitKey(permiso);
-    var enc = periodRows().filter(function (r) { return permitKey(r.permiso) === k; });
+    var enc = unicas(periodRows().filter(function (r) { return permitKey(r.permiso) === k; }));
     return enc[0] || null;
   }
 
@@ -6574,11 +6607,34 @@ window.APP_CONFIG = {
 
   /* Universo con el que compite la estación: su municipio si hay referencia,
      si no su estado y en último caso el país. */
+  /* ERROR 27 (30 de noviembre de 2026). La rama de alcance degradado reconstruia
+     su universo con periodRows(), que son REGISTROS: con "Todos los periodos" la
+     ventana conserva 7 cortes y el factor medido es 7.00 exacto.
+
+     Medido sobre el corte del 29 de noviembre: 1,198 estaciones (8.7% de las
+     13,781 con Regular y coordenada) no juntan 2 vecinos en 5 km y caen a
+     municipio, estado o nacional. En esa rama:
+
+       · el n que imprime clasificar() decia "(6,843 estaciones)" en Jalisco,
+         donde hay 978, y en alcance nacional 96,517 donde hay 13,794;
+       · peor, el umbral `uni.rows.length < 8` de bandaLocal —que existe para no
+         clasificar con muestra insuficiente— lo burlaban 727 municipios de menos
+         de 8 estaciones, porque 7 estaciones vistas en 7 cortes son 49 filas.
+         424 de las 1,198 estaciones sin radio viven en uno de ellos;
+       · renderBriefing, renderMisEstaciones y calcularSimulacion imprimen
+         "lugar N de M" sobre ese mismo universo.
+
+     Es el error 24(c) en la funcion que su correccion no toco: computeMercado
+     se arreglo y universoLocal volvia a derivar de la fuente cruda. El
+     saneamiento va DENTRO de la funcion que consume (errores 21, 24, 26). Se usa
+     mercadoBase —ya colapsado y memorizado— en vez de colapsar aqui, porque
+     bandaLocal llama a esta funcion una vez por renglon pintado. */
   function universoLocal(r, prod) {
     var ref = referenciaLocal(r, prod);
     if (!ref) return { rows: [], ref: null };
     if (ref.alcance === "radio" && ref.rows) return { rows: ref.rows, ref: ref };
-    var base = periodRows().filter(function (x) { return x[prod] !== null; });
+    var crudo = mercadoBase.length ? mercadoBase : unicas(periodRows());
+    var base = crudo.filter(function (x) { return x[prod] !== null; });
     if (ref.alcance === "municipio") {
       base = base.filter(function (x) { return x.estado === r.estado && x.municipio === r.municipio; });
     } else if (ref.alcance === "estado") {
@@ -6609,10 +6665,20 @@ window.APP_CONFIG = {
 
   var vec = { permiso: "", busqueda: "", orden: "distancia" };
 
+  /* ERROR 28 (30 de noviembre de 2026). enc[0] es la PRIMERA fila del archivo,
+     y fallback.csv viene en orden ascendente de fecha: con "Todos los periodos"
+     eso es el corte MAS VIEJO de la ventana, no el vigente. Medido sobre el
+     corte del 29 de noviembre: 748 estaciones (5.4% de 13,792) publican un
+     Regular distinto el 23 y el 29. Para esas, el panel mostraba "TU PRECIO"
+     del 23 mientras sus competidores vienen de la rejilla, que unicas() arma
+     con el corte mas reciente: el delta y el lugar por precio mezclaban fechas.
+     unicas() ya conserva la fecha mas reciente y es la UNICA definicion de
+     "la fila vigente de esta estacion" (error 15: dos definiciones del mismo
+     concepto es como vuelve el fallo). */
   function filaVec() {
     var p = vec.permiso;
     if (!p) return null;
-    var enc = periodRows().filter(function (r) { return r.permiso === p; });
+    var enc = unicas(periodRows().filter(function (r) { return r.permiso === p; }));
     return enc[0] || null;
   }
 
@@ -6965,9 +7031,13 @@ window.APP_CONFIG = {
     calcularSimulacion(!cand.propias);
   }
 
+  /* ERROR 28. Sin periodo seleccionado la condicion de fecha no aplica y enc[0]
+     era el corte mas viejo de la ventana: el boton "Precio actual" del simulador
+     cargaba el precio del 23 para 748 estaciones. Es el panel cuyo proposito
+     entero es decidir centavos. */
   function filaSim() {
     var p = sim.permiso;
-    var enc = state.rows.filter(function (r) { return r.permiso === p && (!state.period || r.fecha === state.period); });
+    var enc = unicas(state.rows.filter(function (r) { return r.permiso === p && (!state.period || r.fecha === state.period); }));
     return enc[0] || null;
   }
 

@@ -1,141 +1,119 @@
-LB GAS 23 · Servicio Bautista
-KIT DEL 23 DE NOVIEMBRE DE 2026 — "error 25: identidad de plaza"
-Auditoría semanal del lunes. Veredicto al cerrar: 0 críticos, 37 comprobaciones.
+LB GAS 23 - ENTREGA DEL LUNES 30 DE NOVIEMBRE DE 2026
+=====================================================
+Paquete: LBGAS23_auditoria_2026-11-30.zip   (el anterior fue el del 23 de noviembre)
+Base del clon: commit "Precios 2026-11-29" (5194ea7), corte del 29 de noviembre.
 
-NO LO CONFUNDAS CON EL ANTERIOR
-El kit previo fue el del 16 de noviembre (error 24, caminos de entrada). Este
-es posterior y lo incluye. Si tienes los dos, sube SOLO este.
+QUE HAY QUE HACER
+-----------------
+Reemplazar en la RAIZ del repositorio los TRES archivos de este ZIP:
 
-================================================================
-1. QUÉ SE CORRIGIÓ
-================================================================
+    index.html
+    sw.js
+    auditoria.py
 
-ERROR 25 — Un grupo geográfico se identificaba por su NOMBRE, no por
-            (estado, municipio).  [CRÍTICO · hallado y corregido hoy]
+El ZIP es PLANO: no trae carpeta envolvente. Si al descomprimir aparece una
+carpeta, sube el CONTENIDO, no la carpeta (error 2).
 
-  Medido en el corte del 22 de noviembre de 2026: 103 nombres de municipio
-  existen en dos o más entidades y arrastran 3,323 estaciones, el 24% del
-  padrón con precio de Regular.
+Nada que dar de baja en esta entrega: no hay ninguna linea de `git rm`.
 
-  Tres sitios, misma causa:
+QUE NO VIENE, Y POR QUE
+-----------------------
+No viajan historico.csv, movimientos.csv, fallback.csv, catalogo_estaciones.csv,
+conducta.csv, reporte_mercado.csv, historico.xlsx ni clientes/.
+Los dos primeros son irrecuperables y se ACUMULAN (regla 1.2 y error 13); los
+demas los regenera completos el corte diario.
 
-  a) Comparativa por municipio. La barra rotulada "Juárez" promediaba
-     Ciudad Juárez, Chihuahua ($19.21, 185 estaciones de la Zona Libre) con
-     Juárez, Nuevo León ($23.97, 43 estaciones del área de Monterrey), más
-     Chiapas y Michoacán. Pintaba $20.16: no es ninguno de los cuatro
-     municipios. Estaba entre los 7 más baratos, en el primer dibujo, sin
-     tocar nada.
-       ANTES    Juárez ................ $20.16
-       DESPUÉS  Juárez, Chihuahua ..... $19.21  (n=185)
+denue.csv TAMPOCO viaja esta vez, y eso es deliberado: se comparo byte a byte
+contra el del repositorio y NO cambio (10,655 filas, cruce a 31 m de mediana,
+76 m el p90, 150 m el maximo, asignacion uno a uno intacta). denue.csv solo
+viaja cuando cambia, porque nadie lo regenera.
 
-  b) Chips de "Plazas de mayor parque". El chip de Juárez prometía 232
-     estaciones y el clic entregaba 185: 25% más parque del que el clic
-     entrega, y el destino era el estado del primer registro visto.
-       ANTES    chip "Juárez 232" -> clic -> 185 estaciones listadas
-       DESPUÉS  chip "Juárez 185" -> clic -> 185 estaciones listadas
+QUE CAMBIO
+----------
+1. index.html - ERROR 28 (nuevo, critico). filaVec(), filaSim() y
+   filaPorPermiso() tomaban enc[0] de periodRows(). fallback.csv viene en orden
+   ascendente de fecha, asi que con "Todos los periodos" eso es el corte MAS
+   VIEJO de la ventana, no el vigente. Medido en navegador sobre
+   PL/9766 (Monterrey), que paso de $24.59 el 23 a $23.99 el 29:
 
-  c) aplicarPlaza() alternaba el filtro comparando solo el nombre: con
-     Juárez/Chihuahua activo, un clic en un chip de Juárez/Nuevo León
-     apagaba el filtro en lugar de cambiar de plaza. Hallado en la lectura
-     profunda; no estaba en pantalla porque dos homónimos rara vez entran
-     los dos al tope de ocho. Se cierra con los otros dos.
+       antes:   TU PRECIO $24.59 - lugar 69 de 85 - +$0.45 vs. el radio
+       despues: TU PRECIO $23.99 - lugar 12 de 85 - -$0.15 vs. el radio
+       con un corte seleccionado (la verdad): $23.99, 12 de 85, -$0.15
 
-  La llave ahora es (estado, municipio) y la etiqueta lleva el estado
-  cuando el nombre se repite en la selección.
+   Le decia al dueno que estaba 60 centavos mas caro de lo que esta, en el
+   lugar 69 de 85 cuando esta en el 12, y por ENCIMA del promedio cuando esta
+   por debajo. Tambien cruzaba el tope SENER: $24.59 "fuera del tope" contra
+   $23.99 que cumple. Afecta a 748 estaciones (5.4% de 13,792) que publican un
+   Regular distinto entre el primer corte de la ventana y el ultimo.
+   Las tres funciones ahora pasan por unicas(), que ya conserva la fecha mas
+   reciente y es la UNICA definicion de "la fila vigente".
 
-H2 — La rama que recorta de renderCompare reintroducía una afirmación falsa.
-     [ALERTA · regresión de una corrección del 16 de noviembre]
+2. index.html - ERROR 27 (nuevo, critico). universoLocal() reconstruia su
+   universo con periodRows() CRUDO en la rama de alcance degradado. Factor
+   medido: 7.00 exacto. 1,198 estaciones (8.7% de las 13,781 con Regular y
+   coordenada) no juntan 2 vecinos en 5 km y caen a municipio/estado/nacional.
+   Dos consecuencias:
+     - el n que imprime la clasificacion decia "(6,843 estaciones)" en Jalisco,
+       donde hay 978, y 96,517 en alcance nacional, donde hay 13,794;
+     - el umbral `uni.rows.length < 8` de bandaLocal, que existe para no
+       clasificar con muestra insuficiente, lo burlaban 727 municipios de menos
+       de 8 estaciones: 7 estaciones vistas en 7 cortes son 49 filas.
+   Reproducido en navegador con PL/9576 (Sombrerete, Zacatecas, 7 estaciones):
 
-  Con Juárez, Chihuahua seleccionado —185 estaciones, así que la rama que
-  recorta a 7 y 7 siempre entra— el subtítulo decía "La fuente no incluye
-  región, estado ni municipio" mientras el tablero usaba esa ubicación para
-  filtrar. La guarda de hayGeo se había puesto en la otra rama de la misma
-  función el 16 de noviembre y nunca en ésta. Es el patrón de los errores
-  21 y 24: la corrección fue a un camino y no al otro.
+       antes, con un corte:        sin insignia (correcto: muestra insuficiente)
+       antes, todos los periodos:  insignia "Cuartil alto - municipio"
+       despues, los dos modos:     sin insignia
 
-P4 — Piso de estaciones en los extremos de la comparativa.  [decidido el 17 nov]
+   El saneamiento va DENTRO de la funcion que consume. Se usa mercadoBase -el
+   conjunto ya colapsado que computeMercado memoriza por firma- en vez de
+   colapsar en cada llamada, porque bandaLocal llama a universoLocal una vez
+   por renglon pintado.
 
-  Piso de 5 estaciones, ADAPTATIVO y declarado, solo dentro de la rama que
-  recorta. Si menos de 14 grupos lo pasan no se aplica y el subtítulo lo
-  dice. Cada barra lleva su número de estaciones en la etiqueta del eje.
-       NACIONAL  piso aplicado, 517 municipios de 1,403 lo pasan.
-                 Baratos: Juárez Chih, Agua Prieta, Piedras Negras, Valle
-                 Hermoso, Reynosa, Matamoros Tamps, Nogales Son — toda la
-                 franja fronteriza norte.
-                 Caros: Cozumel, Guadalupe y Calvo, Lázaro Cárdenas QRoo,
-                 Solidaridad, Benito Juárez QRoo, Tulum, Parras — turismo y
-                 sierra aislada.
-                 ANTES, 3 de los 14 extremos tenían UNA estación.
-       TLAXCALA  piso NO aplicado (solo 8 de 40 municipios lo pasan) y el
-                 subtítulo lo declara; las barras muestran su n.
+3. index.html - ERROR 26 y P6, del 24 de noviembre. Esas ediciones NUNCA
+   llegaron al repositorio: se midieron en el clon de esa sesion y viajaban en
+   este ZIP. tableRows() colapsa adentro, y el conteo del Explorador declara su
+   denominador con el buscador activo.
 
-P5 — El panorama excluía 20 estaciones sin decirlo.  [abierto el 16 nov]
+       exportacion con "todos los periodos": 96,892 -> 13,848 renglones
+       permisos distintos en el CSV:         13,848 -> 13,848 (no se perdio nada)
+       #tableCount con buscador: "124 estaciones listadas"
+                              -> "124 de 13,848 estaciones que pasan el filtro"
 
-  #panoramaSub decía "13,824 estaciones" y #tableCount "13,844" en el mismo
-  corte. La diferencia son las estaciones cuya entidad llega vacía en la
-  fuente, que el panorama no puede agrupar. Las dos cifras eran correctas;
-  faltaba la declaración. Ahora el subtítulo las cuenta. Mismo tratamiento
-  en la comparativa: 746 estaciones sin municipio quedan fuera y se dicen.
+4. sw.js - v10 -> v11. Sube el AVISO de actualizacion, no la entrega: el patron
+   es stale-while-revalidate.
 
-H3 — El pie del tope decía "el incumplimiento es 100.0% y no 100.0%".
-  Con una sola estación en la selección la frase no decía nada y parecía un
-  error de cálculo. El contraste solo se escribe cuando hay estaciones justo
-  en el tope y las dos lecturas difieren una vez redondeadas.
+5. auditoria.py - aprende de los cuatro:
+     - 8 centinelas nuevos (3 del error 26, 2 del 27, 3 del 28);
+     - tableRows y universoLocal entran al bloque CAMINOS. Se vigila la funcion
+       que CONSUME, no la que pinta: por eso el bloque no vio tableRows(scoped())
+       el dia que se escribio;
+     - bloque CACHE nuevo. Versiones distintas de sw.js entre la raiz y
+       clientes/ = ALERTA (es el estado esperado entre subir el ZIP y la primera
+       corrida del flujo); misma VERSION con contenido distinto = CRITICO;
+     - tres comprobaciones MEDIDAS en el bloque FUNCIONAL: el rotulo del
+       denominador de P6; que ningun n de la clasificacion declare mas
+       estaciones que las del padron (error 27); y que el radio muestre el mismo
+       precio propio con un corte y con todos los periodos (error 28) sobre una
+       estacion que Python elige PORQUE si cambio de precio en la ventana -una
+       que no cambio no prueba nada-.
 
-H4 — Plural en caso singular. "1 estaciones listadas", "1 estaciones en
-  pantalla", "1 estaciones en la selección". Corregido en #tableCount,
-  #mapSub, #topeNote, #condNote y los chips de plaza.
+   El bloque CAMINOS pasa de 18 llamadas / 13 funciones a 22 / 14.
 
-================================================================
-2. QUÉ SE AGREGÓ A auditoria.py
-================================================================
-  · Bloque FUNCIONAL, atado al error 25, midiendo lo que el navegador pintó:
-      - el conteo de CADA chip de plaza se recalcula contra fallback.csv por
-        (estado, municipio) y debe ser el que su clic entrega;
-      - ninguna etiqueta de la comparativa puede ser un nombre de municipio
-        que exista en varias entidades;
-      - si el subtítulo declara un piso, ninguna barra puede estar debajo.
-        El piso se LEE DEL SUBTÍTULO, no de PISO_COMPARA: se mide la promesa
-        que el usuario lee, no la constante.
-  · 5 centinelas del error 25, para el caso de que el bloque del navegador
-    no corra (lección del error 20: lo que no se ejecuta reporta en verde).
-  · Probado en los dos sentidos: contra el index SIN corregir la auditoría
-    marca 2 chips mal, 1 barra ambigua, 5 centinelas perdidos y la alerta
-    del piso. Contra el corregido, 0 críticos.
+PROBADO EN LOS DOS SENTIDOS
+---------------------------
+Contra el index.html sin corregir: 11 centinelas perdidos, CAMINOS senalando
+tableRows(scoped()), la insignia de Sombrerete y los $24.59 de Monterrey.
+Contra el corregido: 0 criticos. Una comprobacion que nunca se vio fallar no
+esta probada.
 
-================================================================
-3. QUÉ NO TRAE ESTE ZIP, Y POR QUÉ
-================================================================
-  NO trae:  historico.csv, movimientos.csv  -> irrecuperables (regla 1.2)
-            fallback.csv, catalogo_estaciones.csv, conducta.csv,
-            reporte_mercado.csv, historico.xlsx, clientes/  -> los regenera
-            el corte diario de las 13:00 UTC
-            denue.csv  -> NO cambió esta semana. Cuando cambie, sí viaja:
-            nadie lo regenera.
+DESPUES DE SUBIR
+----------------
+Correr el flujo ("Run workflow", NO "Re-run jobs": error 3) para que regenere
+clientes/ con el codigo nuevo. Hasta entonces la auditoria marcara ALERTA por
+la ventana de version mixta de sw.js y por las 4 instancias con codigo anterior.
+Las dos alertas son esperadas y se cierran con esa corrida.
 
-  NO hay archivos que dar de baja: no se necesita ningún `git rm`.
-
-  Archivos tocados: index.html, auditoria.py, README.md.
-  Los demás van completos para que el reemplazo de golpe quede consistente.
-
-================================================================
-4. CÓMO SUBIRLO
-================================================================
-  1. Descomprime y sube TODO a la raíz del repositorio.
-  2. Verifica que .nojekyll y .github/ hayan subido: los archivos que
-     empiezan con punto NO se suben al arrastrarlos al navegador (error 2).
-  3. Actions -> "Run workflow", NUNCA "Re-run jobs": re-run reejecuta el
-     commit viejo y el arreglo no se ejecuta (error 3).
-  4. El corte regenera las 4 instancias de cliente y las 3 subcuentas, así
-     que la corrección propaga sola. Verificado en el workflow.
-
-================================================================
-5. PENDIENTE QUE SE POSTERGÓ, Y POR QUÉ
-================================================================
-  M1 · Panel de exposición al tope SENER — NO se construyó esta semana.
-  La regla del ciclo es que un crítico no impide corregir pero sí impide
-  agregar funcionalidad nueva: no se construye encima de algo roto. El
-  error 25 era un crítico, así que M1 pasa al lunes 30 de noviembre con su
-  especificación intacta. El pacto corre hasta febrero de 2027 y no hay
-  renovación posterior anunciada —verificado hoy—, así que quedan unas 13
-  corridas: hay tiempo, pero no sobra.
+NO SE PUDO HACER PUSH
+---------------------
+Verificado otra vez hoy: el proxy de git autoriza repositorios por sesion y el
+conjunto quedo fijado al arrancar la tarea programada. La entrega es este ZIP.

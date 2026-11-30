@@ -117,6 +117,34 @@ DEBE_EXISTIR = [
      "candidatasDe y computeMercado colapsan adentro: los selectores listaban "
      "la misma estación una vez por corte y el umbral m.n >= 2 lo pasaban 476 "
      "municipios de una sola estación"),
+    # Error 26 (24 de noviembre de 2026). tableRows tiene dos llamadores y solo
+    # uno pasaba el conjunto colapsado: la exportacion entregaba 96,877
+    # renglones donde la tabla declaraba 13,854.
+    ("index.html", "unicas(rows || []).filter(function (r) {", 26,
+     "tableRows colapsa adentro: la exportacion coincide con la tabla"),
+    ("index.html", "var hayBusqueda =", 26,
+     "el conteo del Explorador declara su denominador con el buscador activo"),
+    ("index.html", "estaciones que pasan el filtro", 26,
+     "el rotulo del denominador de P6"),
+    # Error 27 (30 de noviembre de 2026). universoLocal reconstruia su universo
+    # con periodRows() crudo en la rama de alcance degradado: factor 7.00 sobre
+    # 1,198 estaciones sin 2 vecinos en el radio, y 727 municipios de menos de 8
+    # estaciones burlaban el umbral de muestra de bandaLocal.
+    ("index.html", "mercadoBase = base;", 27,
+     "computeMercado publica el conjunto colapsado: una sola definicion del "
+     "padron del periodo vigente"),
+    ("index.html", "var crudo = mercadoBase.length", 27,
+     "universoLocal clasifica sobre estaciones unicas, no sobre registros"),
+    # Error 28 (30 de noviembre de 2026). enc[0] sobre periodRows() es la primera
+    # fila del archivo, y fallback.csv viene en orden ascendente de fecha: con
+    # "Todos los periodos" devolvia el corte MAS VIEJO. 748 estaciones (5.4%)
+    # publican un Regular distinto entre el primero y el ultimo corte.
+    ("index.html", "var enc = unicas(periodRows().filter(function (r) { return r.permiso === p; }));", 28,
+     "filaVec toma la fila vigente, no la mas vieja de la ventana"),
+    ("index.html", "var enc = unicas(state.rows.filter(", 28,
+     "filaSim toma la fila vigente: el boton Precio actual del simulador"),
+    ("index.html", "var enc = unicas(periodRows().filter(function (r) { return permitKey(r.permiso) === k; }));", 28,
+     "filaPorPermiso toma la fila vigente: Mis estaciones y el briefing"),
     ("xml_a_csv.py", "_conservar_sin_borrar", 13,
      "el histórico y la bitácora nunca se recortan"),
     ("preparar_cliente.py", "limites_app_config", 16,
@@ -1036,6 +1064,54 @@ try {
         e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
   }
 
+  // ERROR 26 / P6. El conteo del Explorador debe declarar su denominador
+  // cuando el buscador esta activo. Se mide el rotulo que el usuario lee.
+  await p.fill('#search', 'zzzqnoexisteninguna');
+  await p.waitForTimeout(2200);
+  out.datos.tabla_busqueda = await T('#tableCount');
+  await p.fill('#search', '');
+  await p.waitForTimeout(1800);
+
+  // ERROR 27. El n que imprime la clasificacion por percentiles. Se leen los
+  // tooltips de la tabla y Python los compara contra el padron: ninguno puede
+  // declarar mas estaciones que las que existen. Mide la propiedad, no la linea.
+  out.datos.clasif_n = await p.$$eval('#tbody [data-tip-body]', e => e
+    .map(x => x.getAttribute('data-tip-body') || '')
+    .map(s => { const m = /\(([\d,]+) estaciones\)/.exec(s); return m ? Number(m[1].replace(/,/g, '')) : null; })
+    .filter(x => x !== null)).catch(() => []);
+
+  // ERROR 28. La fila vigente de una estacion es la del corte MAS RECIENTE.
+  // Python elige una estacion que SI cambio de precio en la ventana y la pasa
+  // por VEC_PERMISO; el panel del radio debe dar el mismo "tu precio" con un
+  // corte seleccionado y con todos los periodos. Una estacion que no cambio de
+  // precio no prueba nada: por eso la elige Python, no la sonda.
+  const vp = process.env.VEC_PERMISO || '';
+  if (vp) {
+    const tu = async () => {
+      const ds = await p.$$eval('#vecResumen .vec__dato',
+        e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim())).catch(() => []);
+      const h = ds.find(x => /TU PRECIO/i.test(x)) || '';
+      const m = /\$\s*([\d.]+)/.exec(h);
+      return m ? Number(m[1]) : null;
+    };
+    await p.selectOption('#periodSelect', '');
+    await p.waitForTimeout(3500);
+    await p.fill('#vecSearch', vp);
+    await p.waitForTimeout(2500);
+    await p.selectOption('#vecStation', vp).catch(() => {});
+    await p.waitForTimeout(2500);
+    out.datos.vec_precio_todos = await tu();
+    if (corte) {
+      await p.selectOption('#periodSelect', corte);
+      await p.waitForTimeout(3500);
+      await p.fill('#vecSearch', vp);
+      await p.waitForTimeout(2500);
+      await p.selectOption('#vecStation', vp).catch(() => {});
+      await p.waitForTimeout(2500);
+      out.datos.vec_precio_corte = await tu();
+    }
+  }
+
   // La dinámica SÍ debe seguir viendo los varios cortes
   await p.click('[data-prof="dinamica"]').catch(() => {});
   await p.waitForTimeout(3000);
@@ -1163,6 +1239,30 @@ def bloque_funcional(raiz, R):
             h.write(SONDA_JS)
         env = dict(os.environ)
         env["NODE_PATH"] = pw
+        # ERROR 28. Se elige en Python una estacion que SI cambio de precio entre
+        # el primer corte de la ventana y el ultimo: una que no cambio no prueba
+        # nada, y la sonda no puede saber cual es. Es la misma tecnica del error
+        # 25 —la comprobacion mide la propiedad, no la linea—.
+        try:
+            _fb = filas(os.path.join(raiz, "fallback.csv")) or []
+            _pri, _ult = {}, {}
+            for _r in _fb:
+                _k = (_r.get("Permiso CRE") or "").strip()
+                if _k not in _pri:
+                    _pri[_k] = _r
+                if _k not in _ult or _r["Fecha"] > _ult[_k]["Fecha"]:
+                    _ult[_k] = _r
+            for _k in _pri:
+                try:
+                    _a = float(_pri[_k]["Regular"])
+                    _b = float(_ult[_k]["Regular"])
+                except (TypeError, ValueError, KeyError):
+                    continue
+                if abs(_a - _b) > 0.0001:
+                    env["VEC_PERMISO"] = _k
+                    break
+        except Exception:
+            pass
         if chromium:
             env["CHROMIUM_BIN"] = chromium
         else:
@@ -1357,6 +1457,66 @@ def bloque_funcional(raiz, R):
               "ambigüedad" % len(etqs),
               "%d nombre(s) de municipio del corte existen en dos o más "
               "entidades." % len(colisionados))
+
+    # ------------------------------------------------------------------
+    #  ERROR 26 / P6 · el conteo del Explorador declara su denominador.
+    # ------------------------------------------------------------------
+    tb = dat.get("tabla_busqueda")
+    if tb is not None:
+        if "que pasan el filtro" not in tb and "que pasa el filtro" not in tb:
+            R.add(ALERTA, "Funcional",
+                  "El conteo del Explorador no declara su denominador con el "
+                  "buscador activo",
+                  "Dice «%s». Con una busqueda sin coincidencias un «0 estaciones "
+                  "listadas» se lee como un padron vacio. Es P6." % tb[:90], 26)
+        else:
+            R.add(BIEN, "Funcional",
+                  "El conteo del Explorador declara su denominador con el "
+                  "buscador activo", tb[:90])
+
+    # ------------------------------------------------------------------
+    #  ERROR 27 · el n de la clasificacion por percentiles cuenta ESTACIONES.
+    #
+    #  universoLocal() reconstruia su universo con periodRows() crudo en la
+    #  rama de alcance degradado: factor 7.00 exacto. El tooltip decia
+    #  "(6,843 estaciones)" en Jalisco, donde hay 978. No se lee ninguna
+    #  constante: se compara el numero impreso contra el padron.
+    # ------------------------------------------------------------------
+    ns = [x for x in (dat.get("clasif_n") or []) if x]
+    if ns:
+        tope_est = len({(r.get("Permiso CRE") or "").strip() for r in fb})
+        altos = sorted(x for x in ns if x > tope_est)
+        if altos:
+            R.add(CRITICO, "Funcional",
+                  "La clasificacion declara hasta %s estaciones y el padron "
+                  "entero tiene %s" % ("{:,}".format(altos[-1]),
+                                       "{:,}".format(tope_est)),
+                  "%d tooltip(s) por encima del padron. universoLocal esta "
+                  "contando registros: es el error 27." % len(altos), 27)
+        else:
+            R.add(BIEN, "Funcional",
+                  "Los %d n de la clasificacion caben en el padron (maximo %s "
+                  "de %s estaciones)"
+                  % (len(ns), "{:,}".format(max(ns)), "{:,}".format(tope_est)))
+
+    # ------------------------------------------------------------------
+    #  ERROR 28 · la fila vigente de una estacion es la del corte mas reciente.
+    # ------------------------------------------------------------------
+    pa, pc = dat.get("vec_precio_todos"), dat.get("vec_precio_corte")
+    if pa is not None and pc is not None:
+        if abs(pa - pc) > 0.0001:
+            R.add(CRITICO, "Funcional",
+                  "El radio muestra un precio propio distinto segun el selector "
+                  "de periodo: $%.2f contra $%.2f" % (pa, pc),
+                  "Con «Todos los periodos» la estacion se lee del corte mas "
+                  "viejo de la ventana mientras sus competidores vienen del mas "
+                  "reciente. Es el error 28.", 28)
+        else:
+            R.add(BIEN, "Funcional",
+                  "El radio muestra el mismo precio propio ($%.2f) con un corte "
+                  "y con todos los periodos" % pc,
+                  "Medido sobre una estacion que SI cambio de precio en la "
+                  "ventana, elegida en Python.")
 
     # ------------------------------------------------------------------
     #  P4 · el piso de estaciones de los extremos de la comparativa.
@@ -1655,6 +1815,15 @@ PANELES_POR_ESTACION = [
     "renderConducta", "renderCumplimientoTope", "renderCompetencia",
     "renderCompare", "renderHist", "pintarMapa", "candidatasDe",
     "construirRejilla",
+    # Error 26 (24 de noviembre de 2026). La lista nombraba PANELES, y tableRows
+    # no es un panel: es la funcion que filtra y que sus dos llamadores
+    # comparten. Por eso el bloque no vio tableRows(scoped()) el dia que se
+    # escribio. Se vigila la funcion que CONSUME, no la que pinta.
+    "tableRows",
+    # Error 27 (30 de noviembre de 2026). Mismo escalon: universoLocal es la
+    # intermedia de bandaLocal, renderBriefing, renderMisEstaciones y
+    # calcularSimulacion, y derivaba su universo de periodRows() crudo.
+    "universoLocal",
 ]
 
 #  renderProfeco y renderDinamica reciben los varios cortes A PROPOSITO:
@@ -1670,6 +1839,65 @@ def _colapsa_adentro(cuerpo):
     existe, y tampoco debe esconderlo.
     """
     return "unicas(" in sin_comentarios(cuerpo)[:400]
+
+
+def bloque_cache(raiz, R):
+    """Que la VERSION del service worker no mienta sobre el contenido.
+
+    Subir VERSION compra el AVISO de actualizacion, no la entrega: el patron es
+    stale-while-revalidate. Las dos severidades estan deliberadas:
+
+      · versiones DISTINTAS entre la raiz y clientes/ -> ALERTA. Es el estado
+        esperado entre subir el ZIP y la primera corrida del flujo, porque
+        clientes/ no viaja en el paquete. Marcarlo critico haria fallar la
+        auditoria por hacer bien el despliegue, y una auditoria que grita lobo
+        se deja de leer.
+      · misma VERSION con contenido DISTINTO -> CRITICO. Las cachees nunca se
+        invalidan y el cliente corre codigo viejo sin un solo aviso. Es el
+        mecanismo del error 18 trasladado al service worker.
+    """
+    import hashlib
+    rutas = []
+    raiz_sw = os.path.join(raiz, "sw.js")
+    if os.path.exists(raiz_sw):
+        rutas.append(("sw.js", raiz_sw))
+    base = os.path.join(raiz, "clientes")
+    if os.path.isdir(base):
+        for dp, _dn, fn in os.walk(base):
+            if "sw.js" in fn:
+                rutas.append((os.path.relpath(os.path.join(dp, "sw.js"), raiz),
+                              os.path.join(dp, "sw.js")))
+    if not rutas:
+        R.add(ALERTA, "Cache", "No hay sw.js en el arbol",
+              "La PWA deja de funcionar sin red y se pierde la precarga.", 11)
+        return
+    porVersion = collections.defaultdict(set)
+    vistos = []
+    for rel, ruta in rutas:
+        txt = leer(ruta) or ""
+        m = re.search(r'VERSION\s*=\s*["\']([^"\']+)', txt)
+        ver = m.group(1) if m else "(sin VERSION)"
+        h = hashlib.sha256(txt.encode("utf-8", "replace")).hexdigest()[:12]
+        vistos.append((rel, ver, h))
+        porVersion[ver].add(h)
+    choque = {v: hs for v, hs in porVersion.items() if len(hs) > 1}
+    for v, hs in choque.items():
+        R.add(CRITICO, "Cache",
+              "Dos sw.js distintos comparten la VERSION %s" % v,
+              "Hashes: %s. La cache nunca se invalida y el cliente corre codigo "
+              "viejo sin aviso. Sube VERSION en el archivo que cambio."
+              % ", ".join(sorted(hs)), 18)
+    if len(porVersion) > 1 and not choque:
+        R.add(ALERTA, "Cache",
+              "El arbol tiene %d versiones de sw.js" % len(porVersion),
+              "; ".join("%s = %s" % (r_, v) for r_, v, _ in vistos) +
+              ". Es la ventana esperada entre subir el ZIP y la primera corrida "
+              "del flujo, que regenera clientes/. Si sigue mixta al dia "
+              "siguiente, el paso de regenerar instancias esta fallando.")
+    elif not choque:
+        R.add(BIEN, "Cache",
+              "Los %d sw.js del arbol estan en %s y son identicos"
+              % (len(vistos), vistos[0][1]))
 
 
 def bloque_caminos(raiz, R):
@@ -1744,7 +1972,8 @@ def main():
     bloques = [bloque_estructura, bloque_centinela, bloque_sintaxis,
                bloque_referencias, bloque_series, bloque_padron, bloque_coherencia,
                bloque_codigo, bloque_clientes, bloque_publicado, bloque_instancias,
-               bloque_subcuentas, bloque_caminos, bloque_flujo, bloque_git]
+               bloque_subcuentas, bloque_caminos, bloque_cache, bloque_flujo,
+               bloque_git]
     if "--sin-navegador" not in sys.argv:
         bloques.insert(2, bloque_funcional)
     for fn in bloques:
