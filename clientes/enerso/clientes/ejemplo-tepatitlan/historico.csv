@@ -629,3 +629,9 @@ Fecha,Ambito,Clave,Producto,Promedio,Estaciones
 2026-12-01,nacional,MX,Diesel,26.9749,10469
 2026-12-01,nacional,MX,Premium,28.5811,12978
 2026-12-01,nacional,MX,Regular,23.6941,13783
+2026-12-02,estado,Jalisco,Diesel,27.1030,775
+2026-12-02,estado,Jalisco,Premium,29.3927,940
+2026-12-02,estado,Jalisco,Regular,23.9996,978
+2026-12-02,nacional,MX,Diesel,26.9755,10469
+2026-12-02,nacional,MX,Premium,28.5809,12980
+2026-12-02,nacional,MX,Regular,23.6914,13783
