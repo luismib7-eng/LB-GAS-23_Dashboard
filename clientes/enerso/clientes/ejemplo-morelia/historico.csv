@@ -635,3 +635,9 @@ Fecha,Ambito,Clave,Producto,Promedio,Estaciones
 2026-12-02,nacional,MX,Diesel,26.9755,10469
 2026-12-02,nacional,MX,Premium,28.5809,12980
 2026-12-02,nacional,MX,Regular,23.6914,13783
+2026-12-03,estado,Michoacán,Diesel,26.9820,512
+2026-12-03,estado,Michoacán,Premium,29.0262,541
+2026-12-03,estado,Michoacán,Regular,23.9764,559
+2026-12-03,nacional,MX,Diesel,26.9843,10469
+2026-12-03,nacional,MX,Premium,28.5799,12980
+2026-12-03,nacional,MX,Regular,23.6896,13781
