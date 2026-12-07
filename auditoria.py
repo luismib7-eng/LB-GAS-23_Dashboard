@@ -145,6 +145,27 @@ DEBE_EXISTIR = [
      "filaSim toma la fila vigente: el boton Precio actual del simulador"),
     ("index.html", "var enc = unicas(periodRows().filter(function (r) { return permitKey(r.permiso) === k; }));", 28,
      "filaPorPermiso toma la fila vigente: Mis estaciones y el briefing"),
+    # Error 29 (7 de diciembre de 2026). La llave de bandaCache era
+    # etiqueta|producto|n y en alcance "radio" la etiqueta es la misma cadena
+    # para todo el pais: 321 estaciones compartian "5 km a la redonda|regular|8"
+    # y recibian los percentiles del vecindario de otra. 22 de 60 insignias
+    # sondeadas en el navegador no eran las suyas.
+    ("index.html", "function llaveUniverso(", 29,
+     "la llave de bandaCache identifica el universo, no lo describe"),
+    ("index.html", "llaveUniverso(r, uni.ref)", 29,
+     "bandaLocal usa la llave que identifica el universo"),
+    # Error 30 (7 de diciembre de 2026). Los dos selectores geograficos:
+    # (a) identificaban el municipio por su NOMBRE —"Juarez" entregaba las 232
+    # estaciones de cuatro entidades— y (b) contaban REGISTROS en sus
+    # etiquetas: "Sin ubicacion (147)" para 21 estaciones, factor 7.00.
+    ("index.html", "function fijarSelectMunicipio(", 30,
+     "el valor del selector de municipio es (estado)\u00BB(municipio)"),
+    ("index.html", "var k = (r.estado || \"?\") + \"\\u00BB\" + r.municipio;", 30,
+     "la lista de municipios se agrupa por (estado, municipio)"),
+    ("index.html", "Object.keys(sinMuniSet).length", 30,
+     "el selector de municipio cuenta estaciones, no registros"),
+    ("index.html", "Object.keys(sinUbicSet).length", 30,
+     "el selector de estado cuenta estaciones, no registros"),
     ("xml_a_csv.py", "_conservar_sin_borrar", 13,
      "el histórico y la bitácora nunca se recortan"),
     ("preparar_cliente.py", "limites_app_config", 16,
@@ -1134,6 +1155,66 @@ try {
   await p.click('#btnPrivacidad').catch(() => {});
   await p.waitForTimeout(800);
   out.datos.aviso_abre = await p.isVisible('#avisoModal').catch(() => false);
+  await p.keyboard.press('Escape').catch(() => {});
+  await p.waitForTimeout(600);
+
+  // ERROR 29. La insignia de precio clasifica a la estacion contra SU radio.
+  // Python elige estaciones que comparten numero de vecinos con otra de clase
+  // distinta —el caso que PUEDE fallar, leccion del error 28— y aqui se lee la
+  // insignia que el usuario ve. Si la cache de bandas no identifica el
+  // universo, lo que sale en pantalla es el vecindario de otra estacion.
+  const bperms = (process.env.BANDA_PERMISOS || '').split('|').filter(Boolean);
+  out.datos.banda_insignias = [];
+  for (const perm of bperms) {
+    await p.fill('#search', perm);
+    await p.waitForTimeout(520);
+    const ins = await p.evaluate(() => {
+      const tr = document.querySelectorAll('#tbody tr');
+      if (tr.length !== 1) return { n: tr.length, clase: null };
+      let cl = 'banda';
+      tr[0].querySelectorAll('.cell-station .badge').forEach(function (x) {
+        const m = /badge--(justo|alto|riesgo)/.exec(x.className);
+        if (m) cl = m[1];
+      });
+      return { n: 1, clase: cl };
+    }).catch(() => ({ n: -1, clase: null }));
+    out.datos.banda_insignias.push({ permiso: perm, n: ins.n, clase: ins.clase });
+  }
+  await p.fill('#search', '');
+  await p.waitForTimeout(1200);
+
+  // ERROR 30. Un control de navegacion tambien hace una promesa numerica
+  // (error 25). Se mide lo que ENTREGA el clic contra lo que dice la opcion,
+  // y se exige que una plaza entregue UNA sola entidad.
+  out.datos.geo = [];
+  const opsM = await p.$$eval('#municipioSelect option',
+    e => e.map(x => ({ t: x.textContent.trim(), v: x.value })));
+  const opsE = await p.$$eval('#estadoSelect option',
+    e => e.map(x => ({ t: x.textContent.trim(), v: x.value })));
+  out.datos.geo_opciones = { municipio: opsM.length, estado: opsE.length };
+  const medirGeo = async (o, sel, pedido) => {
+    await p.selectOption(sel, o.v).catch(() => {});
+    await p.waitForTimeout(2600);
+    const cuenta = await T('#tableCount');
+    const plazas = await p.$$eval('#tbody tr td:nth-child(3)',
+      e => Array.from(new Set(e.map(x => (x.innerText.split('\n')[0] || '').trim()))));
+    out.datos.geo.push({ etiqueta: o.t, valor: pedido || o.v, opcion: o.v,
+                         cuenta: cuenta, plazas: plazas });
+    await p.selectOption('#estadoSelect', '').catch(() => {});
+    await p.waitForTimeout(1700);
+  };
+  for (const v of (process.env.MUNI_PRUEBA || '').split('|').filter(Boolean)) {
+    /* El valor correcto es (estado)»(municipio). Si el selector solo ofrece el
+       NOMBRE —que es justo el error 30a— se sondea esa opcion igual: una
+       comprobacion que se salta el caso roto reporta en verde (error 20). */
+    const suelto = v.split('\u00BB').slice(1).join('\u00BB');
+    const o = opsM.find(x => x.v === v) || opsM.find(x => x.v === suelto);
+    if (o) await medirGeo(o, '#municipioSelect', v);
+  }
+  const oSinM = opsM.find(x => /^Sin municipio/.test(x.t));
+  if (oSinM) await medirGeo(oSinM, '#municipioSelect');
+  const oSinE = opsE.find(x => /^Sin ubicaci/.test(x.t));
+  if (oSinE) await medirGeo(oSinE, '#estadoSelect');
 } catch (e) {
   out.errores.push('SONDA: ' + String(e.message).slice(0, 200));
 }
@@ -1263,6 +1344,22 @@ def bloque_funcional(raiz, R):
                     break
         except Exception:
             pass
+        # ERROR 29 y 30. Python elige los casos: la sonda no puede saber cual
+        # estacion comparte numero de vecinos con otra de clase distinta, ni
+        # cual municipio es homonimo. Quien elige el caso de prueba tiene que
+        # saber que propiedad esta probando.
+        try:
+            _muestra = _muestra_bandas(raiz)
+            if _muestra:
+                env["BANDA_PERMISOS"] = "|".join(x[0] for x in _muestra)
+        except Exception:
+            _muestra = []
+        try:
+            _plazas = _plazas_homonimas(raiz)
+            if _plazas:
+                env["MUNI_PRUEBA"] = "|".join(x[0] for x in _plazas)
+        except Exception:
+            _plazas = []
         if chromium:
             env["CHROMIUM_BIN"] = chromium
         else:
@@ -1500,6 +1597,100 @@ def bloque_funcional(raiz, R):
                   % (len(ns), "{:,}".format(max(ns)), "{:,}".format(tope_est)))
 
     # ------------------------------------------------------------------
+    #  ERROR 29 · la insignia de precio es la del radio de ESA estacion.
+    #
+    #  La llave de bandaCache era "etiqueta|producto|n" y en alcance radio la
+    #  etiqueta es la misma cadena para todo el pais. Dos estaciones con el
+    #  mismo numero de vecinos compartian banda. No se lee ninguna constante:
+    #  se compara la insignia que el navegador pinto contra el percentil que
+    #  Python calcula sobre el radio real de esa estacion.
+    # ------------------------------------------------------------------
+    ins = dat.get("banda_insignias") or []
+    esperado = dict(_muestra or [])
+    if ins and esperado:
+        malas, leidas = [], 0
+        for it in ins:
+            if it.get("n") != 1 or not it.get("clase"):
+                continue
+            leidas += 1
+            esp = esperado.get(it["permiso"])
+            if esp and esp != it["clase"]:
+                malas.append("%s: pantalla %s, su radio dice %s"
+                             % (it["permiso"], it["clase"], esp))
+        if malas:
+            R.add(CRITICO, "Funcional",
+                  "%d de %d insignias de precio no corresponden al radio de su "
+                  "estacion" % (len(malas), leidas),
+                  "La cache de bandas esta devolviendo el vecindario de otra "
+                  "estacion: es el error 29. " + " | ".join(malas[:3]), 29)
+        elif leidas:
+            R.add(BIEN, "Funcional",
+                  "Las %d insignias sondeadas corresponden al radio de su propia "
+                  "estacion" % leidas,
+                  "Casos elegidos en Python entre los que comparten numero de "
+                  "vecinos con otra estacion de clase distinta.")
+
+    # ------------------------------------------------------------------
+    #  ERROR 30 · los selectores geograficos prometen un numero y entregan otro.
+    #
+    #  (a) el municipio se identificaba por su NOMBRE: "Juarez" entregaba las
+    #      232 estaciones de cuatro entidades. (b) las etiquetas contaban
+    #      REGISTROS: "Sin ubicacion (147)" para 21 estaciones.
+    #  Se mide lo que entrega el clic, nunca la constante que lo nombra.
+    # ------------------------------------------------------------------
+    geo = dat.get("geo") or []
+    if geo:
+        try:
+            _sin_edo, _sin_mun = _sin_geo(raiz)
+        except Exception:
+            _sin_edo = _sin_mun = None
+        cuenta_py = {}
+        try:
+            for clave, n in (_plazas or []):
+                cuenta_py[clave] = n
+        except Exception:
+            pass
+        mezcla, descuadre = [], []
+        for g in geo:
+            n_entregado = _num(g.get("cuenta") or "")
+            etq = g.get("etiqueta") or ""
+            plazas = [x for x in (g.get("plazas") or []) if x]
+            m = re.search(r"\(([\d,]+)", etq)
+            n_etq = int(m.group(1).replace(",", "")) if m else None
+            if g.get("valor") in cuenta_py and n_entregado is not None:
+                if n_entregado != cuenta_py[g["valor"]]:
+                    descuadre.append("«%s» entrega %s estaciones y esa plaza "
+                                     "tiene %d en el padron"
+                                     % (etq, n_entregado, cuenta_py[g["valor"]]))
+                if len(set(plazas)) > 1:
+                    mezcla.append("%s entrega %d plazas distintas: %s"
+                                  % (etq, len(set(plazas)), ", ".join(sorted(set(plazas))[:3])))
+            elif n_etq is not None and n_entregado is not None and n_etq != n_entregado:
+                descuadre.append("la opcion dice %s y el clic entrega %s"
+                                 % ("{:,}".format(n_etq), "{:,}".format(n_entregado)))
+            if etq.startswith("Sin ubicaci") and _sin_edo is not None and n_entregado not in (None, _sin_edo):
+                descuadre.append("«%s» entrega %s y el padron tiene %d sin estado"
+                                 % (etq, n_entregado, _sin_edo))
+            if etq.startswith("Sin municipio") and _sin_mun is not None and n_entregado not in (None, _sin_mun):
+                descuadre.append("«%s» entrega %s y el padron tiene %d sin municipio"
+                                 % (etq, n_entregado, _sin_mun))
+        if mezcla:
+            R.add(CRITICO, "Funcional",
+                  "El selector de municipio mezcla plazas homonimas",
+                  " | ".join(mezcla[:3]) + ". Un municipio se identifica por "
+                  "(estado, municipio): es el error 30a.", 30)
+        if descuadre:
+            R.add(CRITICO, "Funcional",
+                  "Un control geografico promete un numero y entrega otro",
+                  " | ".join(descuadre[:3]) + ". Es el error 30b: la etiqueta "
+                  "cuenta registros.", 30)
+        if not mezcla and not descuadre:
+            R.add(BIEN, "Funcional",
+                  "Los %d controles geograficos sondeados entregan el parque que "
+                  "prometen, y cada plaza una sola entidad" % len(geo),
+                  "; ".join((g.get("etiqueta") or "")[:40] for g in geo[:5]))
+
+    # ------------------------------------------------------------------
     #  ERROR 28 · la fila vigente de una estacion es la del corte mas reciente.
     # ------------------------------------------------------------------
     pa, pc = dat.get("vec_precio_todos"), dat.get("vec_precio_corte")
@@ -1583,6 +1774,162 @@ def _hav(la1, lo1, la2, lo2):
     x = (math.sin(p(la2 - la1) / 2) ** 2 +
          math.cos(p(la1)) * math.cos(p(la2)) * math.sin(p(lo2 - lo1) / 2) ** 2)
     return 2 * rt * math.asin(math.sqrt(x))
+
+
+def _precio(v):
+    """Replica toNumber del tablero: fuera de [15, 45] no es precio."""
+    try:
+        x = float(str(v).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
+    return x if 15.0 <= x <= 45.0 else None
+
+
+_SIN_DATO = ("no especificado", "sin dato", "sin datos", "n/d", "nd", "na",
+             "n/a", "-", "\u2014", "null", "undefined")
+
+
+def _txt(v):
+    t = str(v or "").strip()
+    return "" if t.lower() in _SIN_DATO else t
+
+
+def _cuantil(v, q):
+    pos = (len(v) - 1) * q
+    base = int(pos)
+    resto = pos - base
+    if base + 1 < len(v):
+        return v[base] + resto * (v[base + 1] - v[base])
+    return v[base]
+
+
+def _padron_vigente(raiz):
+    """Una fila por estacion del corte mas reciente, con coordenada del catalogo."""
+    fb = filas(os.path.join(raiz, "fallback.csv")) or []
+    cat = filas(os.path.join(raiz, "catalogo_estaciones.csv")) or []
+    coord = {}
+    for r in cat:
+        k = _norm_permiso(r.get("Permiso CRE") or r.get("Permiso"))
+        try:
+            la = float(r.get("Lat") or "")
+            lo = float(r.get("Lon") or "")
+        except (TypeError, ValueError):
+            continue
+        if la == 0 or lo == 0:
+            continue
+        if not (14.0 <= la <= 33.0 and -118.5 <= lo <= -86.0):
+            continue
+        coord[k] = (la, lo)
+    if not fb:
+        return [], ""
+    ult = max((r.get("Fecha") or "") for r in fb)
+    out = []
+    for r in fb:
+        if (r.get("Fecha") or "") != ult:
+            continue
+        k = _norm_permiso(r.get("Permiso CRE"))
+        la, lo = coord.get(k, (None, None))
+        out.append({"permiso": (r.get("Permiso CRE") or "").strip(), "k": k,
+                    "estado": _txt(r.get("Estado")), "municipio": _txt(r.get("Municipio")),
+                    "regular": _precio(r.get("Regular")), "lat": la, "lon": lo})
+    return out, ult
+
+
+def _radio_km(raiz):
+    t = leer(os.path.join(raiz, "index.html")) or ""
+    m = re.search(r"RADIO_KM:\s*([\d.]+)", t)
+    try:
+        return float(m.group(1)) if m else 5.0
+    except ValueError:
+        return 5.0
+
+
+def _muestra_bandas(raiz, cuantas=10, muestra=2200):
+    """ERROR 29. Devuelve estaciones cuya insignia PUEDE salir mal si la cache
+    de bandas no identifica el universo: las que comparten numero de vecinos
+    con otra estacion de clase distinta. Elegir un caso que no pueda fallar es
+    el error 20 —una comprobacion que no comprueba reporta en verde—."""
+    import math
+    base, _ = _padron_vigente(raiz)
+    con = [r for r in base if r["regular"] is not None and r["lat"] is not None]
+    if len(con) < 200:
+        return []
+    radio = _radio_km(raiz)
+    if not radio:
+        return []
+    paso = radio / 110.574
+    celdas = {}
+    for r in con:
+        celdas.setdefault((int(math.floor(r["lat"] / paso)),
+                           int(math.floor(r["lon"] / paso))), []).append(r)
+    paso_m = max(1, len(con) // muestra)
+    clases, porN = {}, {}
+    for idx in range(0, len(con), paso_m):
+        r = con[idx]
+        ci = int(math.floor(r["lat"] / paso))
+        cj = int(math.floor(r["lon"] / paso))
+        kmc = paso * 111.320 * math.cos(math.radians(r["lat"]))
+        dj = max(1, int(math.ceil(radio / kmc))) if kmc > 0.001 else 1
+        vec = []
+        for i in range(ci - 1, ci + 2):
+            for j in range(cj - dj, cj + dj + 1):
+                for x in celdas.get((i, j), ()):
+                    if _hav(r["lat"], r["lon"], x["lat"], x["lon"]) <= radio:
+                        vec.append(x["regular"])
+        if len(vec) < 8:
+            continue
+        vec.sort()
+        p25, p75, p90 = (_cuantil(vec, .25), _cuantil(vec, .75), _cuantil(vec, .90))
+        v = r["regular"]
+        cl = "justo" if v <= p25 else "riesgo" if v >= p90 else "alto" if v >= p75 else "banda"
+        clases[r["permiso"]] = cl
+        porN.setdefault(len(vec), []).append((r["permiso"], cl))
+    elegidas = []
+    for n in sorted(porN):
+        grupo = porN[n]
+        distintas = sorted({c for _, c in grupo})
+        if len(distintas) < 2:
+            continue
+        for cl in distintas:
+            for perm, c in grupo:
+                if c == cl:
+                    elegidas.append((perm, c))
+                    break
+        if len(elegidas) >= cuantas:
+            break
+    return elegidas[:cuantas]
+
+
+def _plazas_homonimas(raiz, cuantas=3):
+    """ERROR 30. Pares (estado, municipio) cuyo NOMBRE existe en dos o mas
+    entidades: son los que el selector mezclaba en una sola opcion."""
+    base, _ = _padron_vigente(raiz)
+    pares = {}
+    for r in base:
+        if not r["municipio"]:
+            continue
+        pares.setdefault((r["estado"], r["municipio"]), set()).add(r["k"])
+    porNombre = {}
+    for (edo, mun) in pares:
+        porNombre.setdefault(mun, []).append(edo)
+    salida = []
+    for mun in sorted(porNombre):
+        if len(porNombre[mun]) < 2:
+            continue
+        mejor = max(porNombre[mun], key=lambda e: len(pares[(e, mun)]))
+        salida.append(((mejor or "?") + "\u00BB" + mun, len(pares[(mejor, mun)])))
+    # Las plazas homonimas con mas parque: un caso de tres estaciones prueba
+    # menos que uno de 185, y la lista alfabetica no es la mas exigente.
+    salida.sort(key=lambda x: -x[1])
+    return salida[:cuantas]
+
+
+def _sin_geo(raiz):
+    """Estaciones del corte vigente sin estado y sin municipio."""
+    base, _ = _padron_vigente(raiz)
+    sin_edo = len({r["k"] for r in base if not r["estado"]})
+    sin_mun = len({r["k"] for r in base if not r["municipio"]})
+    return sin_edo, sin_mun
 
 
 def _norm_permiso(s):
@@ -1900,6 +2247,58 @@ def bloque_cache(raiz, R):
               % (len(vistos), vistos[0][1]))
 
 
+#  CANDADO DE DATOS FISCALES — por FORMA, nunca por valor
+#
+#  bloque_publicado revisa una LISTA FIJA de nombres: un generador comercial
+#  nuevo en la raiz no lo detectaria, porque es un .py y no esta en la lista.
+#  Es la "lista fija que hay que recordar ampliar" de los errores 19 y 20.
+#  Esta comprobacion recorre TODO lo publicable y busca la FORMA de una CLABE,
+#  de un RFC de persona fisica y de una cuenta NN-NNNNNNNN-N. Guardar el hash
+#  del valor real seria peor: los dos espacios se revientan por fuerza bruta.
+#  GitHub Pages sirve la raiz entera y el historial de git es permanente.
+_FISC_EXT = (".html", ".htm", ".js", ".json", ".csv", ".py", ".txt", ".md",
+             ".yml", ".yaml", ".webmanifest", ".xml", ".svg")
+_FISC_RX = (
+    ("CLABE", re.compile(r"(?<!\d)\d{18}(?!\d)")),
+    ("RFC de persona fisica", re.compile(
+        r"(?<![A-Za-z0-9])[A-Z\u00D1&]{4}\d{2}(?:0[1-9]|1[0-2])"
+        r"(?:0[1-9]|[12]\d|3[01])[A-Z0-9]{3}(?![A-Za-z0-9])")),
+    ("cuenta bancaria", re.compile(r"(?<!\d)\d{2}-\d{8}-\d(?!\d)")),
+)
+
+
+def bloque_fiscal(raiz, R):
+    hall, revisados = [], 0
+    for base, dirs, files in os.walk(raiz):
+        dirs[:] = [d for d in dirs if d not in (".git", "__pycache__", "node_modules")]
+        for f in sorted(files):
+            if not f.lower().endswith(_FISC_EXT):
+                continue
+            ruta = os.path.join(base, f)
+            try:
+                t = io.open(ruta, encoding="utf-8", errors="replace").read()
+            except Exception:
+                continue
+            revisados += 1
+            rel = os.path.relpath(ruta, raiz)
+            for etq, rx in _FISC_RX:
+                m = rx.search(t)
+                if m:
+                    hall.append("%s: %s con la forma de un(a) %s"
+                                % (rel, m.group(0)[:6] + "\u2026", etq))
+    if hall:
+        R.add(CRITICO, "Fiscal",
+              "%d archivo(s) publicable(s) con forma de dato bancario o fiscal"
+              % len(hall),
+              " | ".join(hall[:4]) + ". El historial de git es permanente: "
+              "subir y borrar no revierte nada.")
+    else:
+        R.add(BIEN, "Fiscal",
+              "Ningun archivo publicable trae la forma de una CLABE, un RFC de "
+              "persona fisica ni una cuenta bancaria",
+              "%d archivo(s) revisado(s) por forma, no por valor." % revisados)
+
+
 def bloque_caminos(raiz, R):
     ruta = os.path.join(raiz, "index.html")
     if not os.path.exists(ruta):
@@ -1972,8 +2371,8 @@ def main():
     bloques = [bloque_estructura, bloque_centinela, bloque_sintaxis,
                bloque_referencias, bloque_series, bloque_padron, bloque_coherencia,
                bloque_codigo, bloque_clientes, bloque_publicado, bloque_instancias,
-               bloque_subcuentas, bloque_caminos, bloque_cache, bloque_flujo,
-               bloque_git]
+               bloque_subcuentas, bloque_caminos, bloque_cache, bloque_fiscal,
+               bloque_flujo, bloque_git]
     if "--sin-navegador" not in sys.argv:
         bloques.insert(2, bloque_funcional)
     for fn in bloques:

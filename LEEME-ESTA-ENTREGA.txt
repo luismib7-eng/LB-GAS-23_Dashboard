@@ -1,7 +1,7 @@
-LB GAS 23 - ENTREGA DEL LUNES 30 DE NOVIEMBRE DE 2026
-=====================================================
-Paquete: LBGAS23_auditoria_2026-11-30.zip   (el anterior fue el del 23 de noviembre)
-Base del clon: commit "Precios 2026-11-29" (5194ea7), corte del 29 de noviembre.
+LB GAS 23 - ENTREGA DEL LUNES 7 DE DICIEMBRE DE 2026
+====================================================
+Paquete: LBGAS23_auditoria_2026-12-07.zip   (el anterior fue el del 30 de noviembre)
+Base del clon: commit "Precios 2026-12-06" (2e93027), corte del 6 de diciembre.
 
 QUE HAY QUE HACER
 -----------------
@@ -23,97 +23,118 @@ conducta.csv, reporte_mercado.csv, historico.xlsx ni clientes/.
 Los dos primeros son irrecuperables y se ACUMULAN (regla 1.2 y error 13); los
 demas los regenera completos el corte diario.
 
-denue.csv TAMPOCO viaja esta vez, y eso es deliberado: se comparo byte a byte
-contra el del repositorio y NO cambio (10,655 filas, cruce a 31 m de mediana,
-76 m el p90, 150 m el maximo, asignacion uno a uno intacta). denue.csv solo
-viaja cuando cambia, porque nadie lo regenera.
+denue.csv TAMPOCO viaja, y es deliberado: se comparo contra el del repositorio
+y NO cambio (10,655 filas, un permiso por fila, cruce a 31 m de mediana, 76 m
+el p90, 150 m el maximo). denue.csv solo viaja cuando cambia, porque nadie lo
+regenera.
 
 QUE CAMBIO
 ----------
-1. index.html - ERROR 28 (nuevo, critico). filaVec(), filaSim() y
-   filaPorPermiso() tomaban enc[0] de periodRows(). fallback.csv viene en orden
-   ascendente de fecha, asi que con "Todos los periodos" eso es el corte MAS
-   VIEJO de la ventana, no el vigente. Medido en navegador sobre
-   PL/9766 (Monterrey), que paso de $24.59 el 23 a $23.99 el 29:
+1. index.html - ERROR 29 (nuevo, critico). La insignia de precio -"Precio
+   justo", "Cuartil alto", "Riesgo de exhibicion"- se calculaba a veces contra
+   el vecindario de OTRA estacion, a cientos de kilometros.
 
-       antes:   TU PRECIO $24.59 - lugar 69 de 85 - +$0.45 vs. el radio
-       despues: TU PRECIO $23.99 - lugar 12 de 85 - -$0.15 vs. el radio
-       con un corte seleccionado (la verdad): $23.99, 12 de 85, -$0.15
+   bandaLocal() memoriza las bandas de percentil en bandaCache con la llave
+   `etiqueta|producto|n`. En alcance "radio" la etiqueta es la MISMA cadena
+   para todo el pais -"5 km a la redonda"-, asi que la llave quedaba reducida
+   al numero de vecinos: 321 estaciones del corte del 6 de diciembre caen en
+   "5 km a la redonda|regular|8". La primera en pintarse dejaba su banda y
+   todas las demas recibian sus percentiles.
 
-   Le decia al dueno que estaba 60 centavos mas caro de lo que esta, en el
-   lugar 69 de 85 cuando esta en el 12, y por ENCIMA del promedio cuando esta
-   por debajo. Tambien cruzaba el tope SENER: $24.59 "fuera del tope" contra
-   $23.99 que cumple. Afecta a 748 estaciones (5.4% de 13,792) que publican un
-   Regular distinto entre el primer corte de la ventana y el ultimo.
-   Las tres funciones ahora pasan por unicas(), que ya conserva la fecha mas
-   reciente y es la UNICA definicion de "la fila vigente".
+   Medido sobre el corte del 6 de diciembre: 10,074 estaciones clasificadas
+   producian solo 308 llaves distintas. 8,995 de ellas (89.3%) recibian una
+   banda con numeros que no son los suyos y 4,770 (47.4%) cambiaban de
+   insignia por eso.
 
-2. index.html - ERROR 27 (nuevo, critico). universoLocal() reconstruia su
-   universo con periodRows() CRUDO en la rama de alcance degradado. Factor
-   medido: 7.00 exacto. 1,198 estaciones (8.7% de las 13,781 con Regular y
-   coordenada) no juntan 2 vecinos en 5 km y caen a municipio/estado/nacional.
-   Dos consecuencias:
-     - el n que imprime la clasificacion decia "(6,843 estaciones)" en Jalisco,
-       donde hay 978, y 96,517 en alcance nacional, donde hay 13,794;
-     - el umbral `uni.rows.length < 8` de bandaLocal, que existe para no
-       clasificar con muestra insuficiente, lo burlaban 727 municipios de menos
-       de 8 estaciones: 7 estaciones vistas en 7 cortes son 49 filas.
-   Reproducido en navegador con PL/9576 (Sombrerete, Zacatecas, 7 estaciones):
+   Medido en el navegador sobre 60 estaciones elegidas al azar:
 
-       antes, con un corte:        sin insignia (correcto: muestra insuficiente)
-       antes, todos los periodos:  insignia "Cuartil alto - municipio"
-       despues, los dos modos:     sin insignia
+       antes:   22 de 60 insignias no corresponden al radio de su estacion
+       despues:  0 de 60
 
-   El saneamiento va DENTRO de la funcion que consume. Se usa mercadoBase -el
-   conjunto ya colapsado que computeMercado memoriza por firma- en vez de
-   colapsar en cada llamada, porque bandaLocal llama a universoLocal una vez
-   por renglon pintado.
+   Dos casos concretos:
+     PL/4595 (Juarez, Chihuahua, $19.29) decia "Precio justo" cuando su radio
+       la pone en el 10% mas caro -"Riesgo de exhibicion"-.
+     PL/762  (Saltillo, Coahuila, $23.99) decia "Riesgo de exhibicion" cuando
+       su radio la pone en el 25% mas economico.
 
-3. index.html - ERROR 26 y P6, del 24 de noviembre. Esas ediciones NUNCA
-   llegaron al repositorio: se midieron en el clon de esa sesion y viajaban en
-   este ZIP. tableRows() colapsa adentro, y el conteo del Explorador declara su
-   denominador con el buscador activo.
+   La insignia sale en tres sitios: la tabla del Explorador, la estacion de
+   referencia del panel del radio y cada uno de sus ~40 competidores.
 
-       exportacion con "todos los periodos": 96,892 -> 13,848 renglones
-       permisos distintos en el CSV:         13,848 -> 13,848 (no se perdio nada)
-       #tableCount con buscador: "124 estaciones listadas"
-                              -> "124 de 13,848 estaciones que pasan el filtro"
+   Arreglo: la llave ahora IDENTIFICA el universo en vez de describirlo
+   (funcion nueva llaveUniverso): radio -> permiso de la estacion;
+   municipio -> (estado)»(municipio), que es la leccion del error 25;
+   estado -> estado; nacional -> MX.
 
-4. sw.js - v10 -> v11. Sube el AVISO de actualizacion, no la entrega: el patron
-   es stale-while-revalidate.
+2. index.html - ERROR 30 (nuevo, critico). Los dos selectores geograficos.
 
-5. auditoria.py - aprende de los cuatro:
-     - 8 centinelas nuevos (3 del error 26, 2 del 27, 3 del 28);
-     - tableRows y universoLocal entran al bloque CAMINOS. Se vigila la funcion
-       que CONSUME, no la que pinta: por eso el bloque no vio tableRows(scoped())
-       el dia que se escribio;
-     - bloque CACHE nuevo. Versiones distintas de sw.js entre la raiz y
-       clientes/ = ALERTA (es el estado esperado entre subir el ZIP y la primera
-       corrida del flujo); misma VERSION con contenido distinto = CRITICO;
-     - tres comprobaciones MEDIDAS en el bloque FUNCIONAL: el rotulo del
-       denominador de P6; que ningun n de la clasificacion declare mas
-       estaciones que las del padron (error 27); y que el radio muestre el mismo
-       precio propio con un corte y con todos los periodos (error 28) sobre una
-       estacion que Python elige PORQUE si cambio de precio en la ventana -una
-       que no cambio no prueba nada-.
+   (a) El selector de municipio identificaba la plaza por su NOMBRE, y
+       coincideGeo filtra por ese nombre. A nivel nacional "Juarez" era UNA
+       opcion que entregaba las 232 estaciones de los cuatro municipios
+       homonimos: Chihuahua 185, Nuevo Leon 43, Chiapas 3, Michoacan 1.
+       El Explorador rotulaba "232 estaciones listadas · Juarez", el riel
+       "Brecha $6.20 entre 231 estaciones" como si fuera una plaza, y el
+       precio mas bajo ($18.39, Chihuahua) y el mas alto ($24.59, Nuevo Leon)
+       de la supuesta plaza estaban en estados distintos. 103 nombres de
+       municipio existen en dos o mas entidades y 2,583 estaciones del corte
+       (18.7%) viven en uno de ellos; ademas, la lista escondia 137 plazas que
+       no habia forma de aislar (1,405 nombres para 1,542 plazas reales).
 
-   El bloque CAMINOS pasa de 18 llamadas / 13 funciones a 22 / 14.
+       Es el error 25 en el control de navegacion. Ya estaba cerrado en la
+       comparativa y en los chips de plaza; faltaba aqui.
 
-PROBADO EN LOS DOS SENTIDOS
----------------------------
-Contra el index.html sin corregir: 11 centinelas perdidos, CAMINOS senalando
-tableRows(scoped()), la insignia de Sombrerete y los $24.59 de Monterrey.
-Contra el corregido: 0 criticos. Una comprobacion que nunca se vio fallar no
-esta probada.
+       Despues: cuatro opciones -"Juarez, Chihuahua", "Juarez, Nuevo Leon",
+       "Juarez, Chiapas", "Juarez, Michoacan"- que entregan 185, 43, 3 y 1, y
+       cada una una sola entidad. Al elegir una plaza se fija tambien su
+       estado, que es lo que aplicarPlaza ya hacia.
 
-DESPUES DE SUBIR
-----------------
-Correr el flujo ("Run workflow", NO "Re-run jobs": error 3) para que regenere
-clientes/ con el codigo nuevo. Hasta entonces la auditoria marcara ALERTA por
-la ventana de version mixta de sw.js y por las 4 instancias con codigo anterior.
-Las dos alertas son esperadas y se cierran con esa corrida.
+   (b) Las etiquetas de los dos selectores contaban REGISTROS sobre
+       state.rows, que son los 7 cortes:
 
-NO SE PUDO HACER PUSH
----------------------
-Verificado otra vez hoy: el proxy de git autoriza repositorios por sesion y el
-conjunto quedo fijado al arrancar la tarea programada. La entrega es este ZIP.
+           "Sin ubicacion (147)"     -> el clic entrega 21 estaciones
+           "Sin municipio (5,259)"   -> el clic entrega 752 estaciones
+           en Baja California Sur, "Sin municipio (602)" -> 86 estaciones
+
+       Factor 7.00 exacto. Es el de los errores 6, 15, 18, 21, 22, 24, 26 y
+       27, por octava vez, ahora en un control de navegacion -que tambien hace
+       una promesa numerica, error 25-. Despues: "(21)" y "(752 estaciones)",
+       y el clic entrega esas mismas.
+
+3. auditoria.py - comprobaciones nuevas, atadas a los dos errores:
+     · 6 centinelas (2 del error 29, 4 del error 30);
+     · bloque FUNCIONAL: Python elige 10 estaciones que comparten numero de
+       vecinos con otra de clase distinta -el caso que PUEDE fallar, leccion
+       del error 28- y compara la insignia que el navegador pinto contra el
+       percentil que Python calcula sobre el radio real de esa estacion;
+     · bloque FUNCIONAL: Python elige las tres plazas homonimas con mas
+       parque, la sonda las selecciona en el tablero y se exige que el clic
+       entregue el parque que la opcion promete y UNA sola entidad. Si el
+       selector solo ofrece el nombre suelto -que es el defecto- la sonda lo
+       mide igual, para que la comprobacion no se salte el caso roto.
+     · bloque FISCAL nuevo (el candado que quedo pendiente el 30 de
+       noviembre): recorre TODO lo publicable -no una lista fija de nombres,
+       que es la trampa de los errores 19 y 20- y busca la FORMA de una CLABE,
+       de un RFC de persona fisica y de una cuenta NN-NNNNNNNN-N. Por forma,
+       nunca por valor: guardar el hash del valor real seria peor.
+       Probado en los dos sentidos: 0 hallazgos sobre los 66 archivos
+       publicables de la raiz, y 3 de 3 sobre un arbol de prueba sembrado.
+
+4. sw.js - VERSION a lbgas23-v12, para que el tablero avise de la version
+   nueva. Sube el AVISO, no la entrega: con stale-while-revalidate el usuario
+   recibe el archivo nuevo en la segunda visita.
+
+UNA ALERTA ESPERADA DESPUES DE SUBIR ESTE ZIP
+---------------------------------------------
+Al subir solo la raiz, el arbol queda con sw.js en dos versiones: v12 en la
+raiz y v11 en clientes/. auditoria.py lo reporta como ALERTA -no critico- y lo
+explica. La primera corrida del flujo diario regenera clientes/ con
+preparar_cliente.py, que copia sw.js, y la alerta se cierra sola.
+Si al dia siguiente sigue mixta, el paso de regenerar instancias esta fallando.
+
+VERIFICACION DE ESTA ENTREGA
+----------------------------
+    python3 auditoria.py .
+
+Sobre el arbol de esta entrega: 0 criticos, 1 alerta (la de sw.js de arriba),
+6 avisos, 37 comprobaciones en verde. El bloque FUNCIONAL si corrio.
+Sobre el clon SIN arreglar, la misma auditoria sale con 9 criticos: los 6
+centinelas y las 3 mediciones nuevas. Se probo en los dos sentidos.

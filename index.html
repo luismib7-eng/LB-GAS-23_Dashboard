@@ -3830,10 +3830,17 @@ window.APP_CONFIG = {
 
   function buildGeoSelects() {
     var selE = $("estadoSelect");
-    var estados = {}, sinUbic = 0;
+    /* ERROR 30b (7 de diciembre de 2026). sinUbic contaba REGISTROS sobre
+       state.rows, que son los 7 cortes: la opcion decia "Sin ubicacion (147)"
+       y el clic entregaba 21 estaciones. Factor 7.00, el de los errores 6, 15,
+       18, 21, 22, 24, 26 y 27, ahora en un control de navegacion —que tambien
+       hace una promesa numerica (error 25)—. Se cuentan permisos unicos. */
+    var estados = {}, sinUbicSet = {};
     state.rows.forEach(function (r) {
-      if (r.estado) estados[r.estado] = true; else sinUbic++;
+      if (r.estado) estados[r.estado] = true;
+      else sinUbicSet[permitKey(r.permiso) || r.estacion] = 1;
     });
+    var sinUbic = Object.keys(sinUbicSet).length;
     var listaE = Object.keys(estados).sort(function (a, b) { return a.localeCompare(b, "es"); });
 
     var keepE = state.estado;
@@ -3851,32 +3858,79 @@ window.APP_CONFIG = {
     buildMunicipioSelect();
   }
 
+  /* La opcion del selector de municipio viaja como (estado)»(municipio): el
+     valor identifica la plaza, la etiqueta la nombra. */
+  function valorMunicipio() {
+    if (!state.municipio) return "";
+    if (state.municipio === SIN_UBICACION) return SIN_UBICACION;
+    return (state.estado && state.estado !== SIN_UBICACION ? state.estado : "?") +
+           "\u00BB" + state.municipio;
+  }
+
+  function fijarSelectMunicipio() {
+    var selM = $("municipioSelect");
+    if (!selM) return;
+    var v = valorMunicipio();
+    selM.value = v;
+    /* Si el valor ya no existe entre las opciones, el navegador deja el select
+       en vacio: el estado interno tiene que seguirlo o el rotulo miente. */
+    if (selM.value !== v) state.municipio = "";
+  }
+
   function buildMunicipioSelect() {
     var selM = $("municipioSelect");
-    var muni = {}, sinMuni = 0;
+    /* ERROR 30a (7 de diciembre de 2026). La lista se construia con el NOMBRE
+       del municipio como llave y como valor, y coincideGeo filtra por ese
+       nombre. A nivel nacional "Juarez" era UNA opcion que devolvia las 232
+       estaciones de los cuatro municipios homonimos —Chihuahua 185, Nuevo Leon
+       43, Chiapas 3, Michoacan 1—: el Explorador rotulaba "232 estaciones ·
+       Juarez", el riel una brecha de $6.20 "de la plaza", y el precio mas bajo
+       y el mas alto de la supuesta plaza estaban en estados distintos. Es el
+       error 25 en el control de navegacion: un municipio se identifica por
+       (estado, municipio), nunca por su nombre. Ademas no habia forma de
+       aislar las 137 plazas homonimas que la lista escondia.
+       ERROR 30b: sinMuni contaba REGISTROS. "Sin municipio (5,259)" donde hay
+       752 estaciones; en Baja California Sur, "(602)" donde hay 86. */
+    var pares = {}, sinMuniSet = {};
     state.rows.forEach(function (r) {
       if (state.estado === SIN_UBICACION) { if (r.estado) return; }
       else if (state.estado && r.estado !== state.estado) return;
-      if (r.municipio) muni[r.municipio] = true; else sinMuni++;
+      if (r.municipio) {
+        var k = (r.estado || "?") + "\u00BB" + r.municipio;
+        if (!pares[k]) pares[k] = { m: r.municipio, estado: r.estado || "" };
+      } else {
+        sinMuniSet[permitKey(r.permiso) || r.estacion] = 1;
+      }
     });
-    var lista = Object.keys(muni).sort(function (a, b) { return a.localeCompare(b, "es"); });
+    var sinMuni = Object.keys(sinMuniSet).length;
+    var lista = Object.keys(pares).map(function (k) {
+      return { k: k, m: pares[k].m, estado: pares[k].estado };
+    });
+    /* Un nombre presente en dos entidades de la lista se etiqueta con su
+       estado; si es unico, la etiqueta queda corta. Mismo criterio que la
+       comparativa y los chips de plaza (error 25). */
+    var veces = {};
+    lista.forEach(function (x) { veces[x.m] = (veces[x.m] || 0) + 1; });
+    lista.forEach(function (x) {
+      x.etq = (veces[x.m] > 1 && x.estado) ? x.m + ", " + x.estado : x.m;
+    });
+    lista.sort(function (a, b) { return a.etq.localeCompare(b.etq, "es"); });
 
-    var keepM = state.municipio;
     selM.innerHTML = "";
     selM.appendChild(new Option(lista.length
       ? "Todos los municipios (" + lista.length.toLocaleString("es-MX") + ")"
       : "El catálogo no trae municipios", ""));
-    lista.forEach(function (v) { selM.appendChild(new Option(v, v)); });
-    if (sinMuni && lista.length) selM.appendChild(new Option("Sin municipio (" + sinMuni.toLocaleString("es-MX") + ")", SIN_UBICACION));
+    lista.forEach(function (x) { selM.appendChild(new Option(x.etq, x.k)); });
+    if (sinMuni && lista.length) {
+      selM.appendChild(new Option("Sin municipio (" + sinMuni.toLocaleString("es-MX") +
+        (sinMuni === 1 ? " estación)" : " estaciones)"), SIN_UBICACION));
+    }
     selM.disabled = false;
     selM.title = lista.length
       ? lista.length.toLocaleString("es-MX") + " municipios en la selección actual"
       : "Ninguna estación de la selección tiene municipio. Genera el catálogo con --municipios o captura la columna Municipio.";
 
-    var validos = [""].concat(lista);
-    if (sinMuni && lista.length) validos.push(SIN_UBICACION);
-    state.municipio = validos.indexOf(keepM) > -1 ? keepM : "";
-    selM.value = state.municipio;
+    fijarSelectMunicipio();
   }
 
   function setMine(on) {
@@ -4107,10 +4161,33 @@ window.APP_CONFIG = {
 
   var bandaCache = {};
 
+  /* ERROR 29 (7 de diciembre de 2026). La llave de bandaCache era
+     etiqueta|producto|n. En alcance "radio" la etiqueta es la MISMA cadena
+     para todas las estaciones del pais —"5 km a la redonda"—, asi que dos
+     estaciones con el mismo numero de vecinos compartian entrada: 321
+     estaciones del corte del 6 de diciembre caian en
+     "5 km a la redonda|regular|8". La primera en pintarse dejaba su banda y
+     las demas recibian los percentiles de un vecindario ajeno, a cientos de
+     kilometros. Medido en el navegador sobre 60 estaciones: 22 mostraban una
+     insignia que no corresponde a su propio radio.
+     Una llave de cache tiene que IDENTIFICAR el universo, no describirlo. */
+  function llaveUniverso(r, ref) {
+    if (!ref) return "sin";
+    if (ref.alcance === "radio") {
+      return "radio|" + (permitKey(r.permiso) || (r.lat + "," + r.lon));
+    }
+    if (ref.alcance === "municipio") {
+      /* Por (estado, municipio): "Juarez" son cuatro plazas (error 25). */
+      return "municipio|" + (r.estado || "?") + "\u00BB" + r.municipio;
+    }
+    if (ref.alcance === "estado") return "estado|" + r.estado;
+    return "nacional|MX";
+  }
+
   function bandaLocal(r, prod) {
     var uni = universoLocal(r, prod);
     if (!uni || !uni.rows || uni.rows.length < 8) return null;
-    var llave = (uni.ref ? uni.ref.etiqueta : "") + "|" + prod + "|" + uni.rows.length;
+    var llave = llaveUniverso(r, uni.ref) + "|" + prod + "|" + uni.rows.length;
     if (bandaCache[llave]) return bandaCache[llave];
     var v = uni.rows.map(function (x) { return x[prod]; })
                     .filter(function (x) { return x !== null; })
@@ -4391,8 +4468,23 @@ window.APP_CONFIG = {
       buildMunicipioSelect();
       var selE = $("estadoSelect"); if (selE) selE.value = state.estado;
     } else {
-      state.municipio = (state.municipio === valor) ? "" : valor;
-      var selM = $("municipioSelect"); if (selM) selM.value = state.municipio;
+      /* ERROR 30a. Al encender una barra del panorama por municipio se fija
+         tambien su entidad: el valor del selector es (estado)»(municipio). */
+      if (state.municipio === valor) {
+        state.municipio = "";
+      } else {
+        var g = null, i;
+        for (i = 0; i < datos.lista.length; i++) {
+          if (datos.lista[i].k === valor) { g = datos.lista[i]; break; }
+        }
+        if (g && g.estado && state.estado !== g.estado && state.estado !== SIN_UBICACION) {
+          state.estado = g.estado;
+          var selE2 = $("estadoSelect"); if (selE2) selE2.value = g.estado;
+          buildMunicipioSelect();
+        }
+        state.municipio = valor;
+      }
+      fijarSelectMunicipio();
     }
     state.page = 1;
     mapaEncuadrado = false;
@@ -4475,7 +4567,7 @@ window.APP_CONFIG = {
       }
       state.municipio = muni;
     }
-    var selM = $("municipioSelect"); if (selM) selM.value = state.municipio;
+    fijarSelectMunicipio();
     state.page = 1;
     mapaEncuadrado = false;
     render();
@@ -7492,7 +7584,24 @@ window.APP_CONFIG = {
     });
 
     $("municipioSelect").addEventListener("change", function () {
-      state.municipio = this.value; state.page = 1;
+      /* ERROR 30a. El valor es (estado)»(municipio): al elegir una plaza se
+         fija tambien su entidad, para que coincideGeo —que compara el nombre—
+         nunca vea dos homonimos a la vez. Es lo que aplicarPlaza ya hacia. */
+      var v = this.value;
+      if (v && v !== SIN_UBICACION) {
+        var i = v.indexOf("\u00BB");
+        var edo = i > -1 ? v.slice(0, i) : "";
+        var mun = i > -1 ? v.slice(i + 1) : v;
+        state.municipio = mun;
+        if (edo && edo !== "?" && state.estado !== edo) {
+          state.estado = edo;
+          var selE = $("estadoSelect"); if (selE) selE.value = edo;
+          buildMunicipioSelect();
+        }
+      } else {
+        state.municipio = v;
+      }
+      state.page = 1;
       mapaEncuadrado = false;
       render();
       cerrarFiltrosEnMovil();
