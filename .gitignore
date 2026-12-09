@@ -7,3 +7,13 @@ __pycache__/
 
 # Nunca subir archivos de otros proyectos a este repositorio
 *.xlsx.bak
+
+# SaaS (9 dic 2026)
+dist/
+node_modules/
+.dev.vars
+.env
+.env.*
+!.env.example
+.wrangler/
+tests/e2e/.tokens.json

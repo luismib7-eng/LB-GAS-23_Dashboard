@@ -1,0 +1,53 @@
+/* Página de cuenta y páginas legales. Usa los tokens de styles.css. */
+[hidden]{display:none !important}
+.cuenta__nav{display:flex;align-items:center;gap:14px;margin-left:auto}
+.cuenta__nav a:not(.btn){color:var(--ink-2);text-decoration:none;font-size:var(--fs-sm)}
+.cuenta__main{display:grid;gap:18px;padding-top:28px;padding-bottom:56px;max-width:880px}
+.tarjeta{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(20px,3vw,32px);display:grid;gap:14px}
+.tarjeta h1,.tarjeta h2{font-family:var(--f-head);margin:0;font-size:var(--fs-lg)}
+.tarjeta h3{font-family:var(--f-head);margin:0 0 4px;font-size:var(--fs-md)}
+.tarjeta__cab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.chip{font-size:var(--fs-xs);font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted)}
+.chip--ok{color:var(--emerald-ink);border-color:rgba(16,185,129,.5);background:var(--emerald-soft)}
+.chip--warn{color:var(--amber-ink);border-color:rgba(216,166,74,.5);background:var(--amber-soft)}
+.aviso{margin:0;padding:12px 16px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);font-size:var(--fs-sm)}
+.aviso--ok{border-color:rgba(16,185,129,.5);background:var(--emerald-soft)}
+.aviso--error{border-color:rgba(248,113,113,.55);background:rgba(248,113,113,.10)}
+.aviso--prueba{border-color:rgba(216,166,74,.5);background:var(--amber-soft)}
+.form{display:grid;gap:8px;max-width:520px}
+.form label{font-size:var(--fs-sm);color:var(--ink-2)}
+.form input,.form select{font:inherit;color:var(--ink);background:var(--bg-2);border:1px solid var(--line-2);border-radius:10px;padding:11px 12px;min-height:46px;width:100%}
+.form input:focus,.form select:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.form .btn{margin-top:6px}
+.form--grid{max-width:none;gap:18px}
+.form--grid fieldset{border:1px solid var(--line);border-radius:12px;padding:16px;margin:0;display:grid;gap:8px;min-width:0}
+.form--grid legend{font-weight:600;padding:0 6px;color:var(--ink)}
+.form--linea{display:flex;gap:10px;max-width:none}
+.form--linea input{flex:1}
+.check{display:flex;gap:10px;align-items:center;cursor:pointer}
+.check input{width:auto;min-height:0}
+.estados{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.estados label{display:flex;gap:8px;align-items:center;font-size:var(--fs-sm);cursor:pointer}
+.estados input{width:auto;min-height:0}
+.error{margin:0;color:#FCA5A5;font-size:var(--fs-xs);min-height:0}
+.error:empty{display:none}
+.nota{margin:0;color:var(--muted);font-size:var(--fs-xs)}
+.nota a,.lede a,.foot__legal a{color:var(--cyan-ink)}
+.datos{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0;font-size:var(--fs-sm)}
+.datos dt{color:var(--muted)}
+.datos dd{margin:0;color:var(--ink)}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.prueba{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:16px;border:1px dashed rgba(16,185,129,.5);border-radius:12px}
+.prueba p{margin:0;color:var(--ink-2);font-size:var(--fs-sm)}
+.calc--cuenta{margin-top:0}
+.separador{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:var(--fs-xs);max-width:520px;margin:4px 0}
+.separador::before,.separador::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lista li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:var(--fs-sm)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.legal{max-width:820px;padding-top:28px;padding-bottom:56px}
+.legal h1{font-family:var(--f-head)}
+.legal h2{font-family:var(--f-head);font-size:var(--fs-md);margin-top:28px}
+.legal p,.legal li{color:var(--ink-2);line-height:1.6}
+.marcador{background:var(--amber-soft);color:var(--amber-ink);border:1px dashed rgba(216,166,74,.6);border-radius:6px;padding:0 6px;font-family:var(--f-mono);font-size:.92em}
+.borrador{padding:12px 16px;border-radius:10px;border:1px solid rgba(216,166,74,.6);background:var(--amber-soft);color:var(--amber-ink)}

@@ -20,7 +20,7 @@
    borra al activar y a las pestañas abiertas les llega el aviso.
    ============================================================= */
 
-var VERSION = "lbgas23-v12";
+var VERSION = "lbgas23-v13";
 var CACHE_SHELL = VERSION + "-cascaron";
 var CACHE_DATOS = VERSION + "-datos";
 var CACHE_MAPA = VERSION + "-mapa";
@@ -88,6 +88,13 @@ self.addEventListener("fetch", function (e) {
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.protocol.indexOf("http") !== 0) return;
+
+  /* API del modo suscripción (/api/*): pasa directo a la red y NUNCA se
+     guarda en caché. Lleva el token del usuario y datos recortados a su
+     plan; una copia en Cache Storage quedaría al alcance de la siguiente
+     persona que use el mismo navegador. En GitHub Pages no existe /api/ y
+     esta regla no cambia nada. */
+  if (url.origin === self.location.origin && url.pathname.indexOf("/api/") === 0) return;
 
   // Mosaicos del mapa: primero caché, con tope de piezas guardadas.
   /* Coincidencia por SUFIJO de host, no por subcadena. La version

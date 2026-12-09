@@ -2,6 +2,18 @@
 
 **Servicio Bautista · Análisis de Precios al Público (SENER / CNE / SAT)**
 
+> **Suscripción en autoservicio — 9 de diciembre de 2026.** El repositorio ahora
+> también construye el sitio comercial con cuentas, cobro con Stripe y datos
+> privados en Cloudflare R2. Configuración, pruebas y paso a producción:
+> **[`docs/SAAS.md`](docs/SAAS.md)**. Lo que describe este README sobre el ETL y
+> el tablero sigue vigente: el `index.html` de la raíz no cambió y la versión con
+> sesión se construye a partir de él (`scripts/construir_web.mjs`). Mientras no
+> se haga el corte de `docs/SAAS.md` §7, `clientes/` y GitHub Pages siguen igual.
+>
+> Carpetas nuevas: `web/` (sitio), `functions/` y `lib/` (API), `supabase/`
+> (esquema con RLS), `scripts/` (R2, Stripe, cortesías, construcción), `tests/`
+> (`node --test tests/*.test.mjs`), `docs/`.
+
 > **Nota de revisión — 20 de octubre de 2026.** Hasta esta fecha el README
 > describía una arquitectura que ya no existe: tres archivos sueltos de código
 > y estilos, ingesta por hoja de cálculo con secuencia de comandos, agrupación

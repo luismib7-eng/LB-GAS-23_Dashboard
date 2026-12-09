@@ -164,7 +164,11 @@ jobs:
           python3 historico_a_xlsx.py historico.csv historico.xlsx
 
       - name: Regenerar las instancias de clientes
-        if: steps.validacion.outputs.omitir == '0'
+        # Instancias estáticas en clientes/ (GitHub Pages). Se apagan con la
+        # variable de repositorio PUBLICAR_INSTANCIAS_ESTATICAS = no cuando
+        # los clientes ya entren por el sitio con suscripción (README, fase de
+        # corte). Mientras tanto siguen igual que siempre.
+        if: steps.validacion.outputs.omitir == '0' && vars.PUBLICAR_INSTANCIAS_ESTATICAS != 'no'
         run: |
           # Cada instancia se regenera con el corte recien publicado, de modo
           # que el cliente abra su tablero con los precios de esa manana.
@@ -219,6 +223,25 @@ jobs:
           git add fallback.csv historico.csv movimientos.csv conducta.csv reporte_mercado.csv historico.xlsx clientes/
           git commit -m "Precios $(date -u +%Y-%m-%d)"
           git push
+
+      - name: Publicar el corte en el almacenamiento privado (R2)
+        # Va DESPUÉS de guardar el corte en git: los acumulativos nunca
+        # dependen de este paso (regla 1.2). Si falla, la corrida queda en
+        # rojo para que se vea, pero la serie ya está a salvo.
+        # Sin los secretos de R2 se omite (antes de configurar el SaaS).
+        if: steps.validacion.outputs.omitir == '0'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          if [ -z "$R2_ACCOUNT_ID" ] || [ -z "$R2_BUCKET" ]; then
+            echo "::notice::Sin secretos de R2: no se publica en el almacenamiento privado."
+            exit 0
+          fi
+          pip install --quiet boto3
+          python3 scripts/publicar_r2.py --origen . --conservar 3
 
       - name: Resumen de la corrida
         if: always()

@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es-MX" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LB GAS 23 · Monitor de Precios | Inteligencia de precios para gasolineras</title>
+<meta name="description" content="Monitoreo diario del padrón oficial de la Comisión Nacional de Energía (CNE) en el radio real de competencia de tu estación de servicio. Posición, tope SENER y simulador de punto de equilibrio para dueños y gerentes de gasolineras en México.">
+<meta name="theme-color" content="#090D12">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="index,follow">
+<meta name="author" content="LB GAS 23 · Servicio Bautista">
+<link rel="canonical" href="https://monitor.lbgas.mx/">
+
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="LB GAS 23 · Monitor de Precios">
+<meta property="og:title" content="LB GAS 23 · Monitor de Precios">
+<meta property="og:description" content="Decide cada centavo con lo que cobra tu competencia real. Padrón oficial de la CNE, actualizado cada día, leído en el radio de tu estación.">
+<meta property="og:url" content="https://monitor.lbgas.mx/">
+<meta property="og:image" content="https://monitor.lbgas.mx/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LB GAS 23 · Monitor de Precios: inteligencia de precios de combustible para estaciones de servicio">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LB GAS 23 · Monitor de Precios">
+<meta name="twitter:description" content="Padrón oficial de la CNE, actualizado cada día, leído en el radio de tu estación.">
+<meta name="twitter:image" content="https://monitor.lbgas.mx/assets/og-image.png">
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iIzFFM0E1RiIvPjxyZWN0IHg9IjciIHk9IjgiIHdpZHRoPSIxMSIgaGVpZ2h0PSIyLjYiIHJ4PSIxLjMiIGZpbGw9IiNEOEE2NEEiLz48cmVjdCB4PSI3IiB5PSIxMyIgd2lkdGg9IjE4IiBoZWlnaHQ9IjIuNiIgcng9IjEuMyIgZmlsbD0iI0U3RUNGMiIvPjxyZWN0IHg9IjciIHk9IjE4IiB3aWR0aD0iMTQiIGhlaWdodD0iMi42IiByeD0iMS4zIiBmaWxsPSIjMTBCOTgxIi8+PHJlY3QgeD0iNyIgeT0iMjMiIHdpZHRoPSI4IiBoZWlnaHQ9IjIuNiIgcng9IjEuMyIgZmlsbD0iI0U3RUNGMiIgb3BhY2l0eT0iLjU1Ii8+PGNpcmNsZSBjeD0iMjQuNSIgY3k9IjkuMyIgcj0iMi42IiBmaWxsPSIjMjJEM0VFIi8+PC9zdmc+">
+<link rel="alternate icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="artifact-thumbnail" href="assets/og-image.png">
+
+<link rel="preload" href="assets/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/archivo-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/styles.css">
+<script src="js/config.js" defer></script>
+<script src="js/main.js" defer></script>
+<script src="js/simulador.js" defer></script>
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"ProfessionalService",
+  "name":"LB GAS 23 · Monitor de Precios",
+  "alternateName":"LB GAS 23 · Servicio Bautista",
+  "description":"Servicio B2B de inteligencia de precios y competencia local para estaciones de servicio, redes y comercializadoras de combustible en México, sobre el padrón público de la Comisión Nacional de Energía.",
+  "url":"https://monitor.lbgas.mx/",
+  "email":"lbgas23@gmail.com",
+  "telephone":"+52 33 1177 6490",
+  "areaServed":{"@type":"Country","name":"México"},
+  "address":{"@type":"PostalAddress","addressLocality":"Guadalajara","addressRegion":"Jalisco","addressCountry":"MX"},
+  "founder":{"@type":"Person","name":"Lic. Luis Bautista"},
+  "makesOffer":[
+    {"@type":"Offer","name":"Plan Estación","price":"1500","priceCurrency":"MXN","description":"1 estación, mensual, más IVA"},
+    {"@type":"Offer","name":"Plan Red","price":"2200","priceCurrency":"MXN","description":"Desde 2 estaciones, mensual, más IVA"},
+    {"@type":"Offer","name":"Plan Comercializadora","price":"8500","priceCurrency":"MXN","description":"Comercializadoras y corporativos, mensual, más IVA"}
+  ]
+}
+</script>
+</head>
+<body>
+<svg width="0" height="0" class="sr-only" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 18.5l1.2-3.6A7.8 7.8 0 1 1 8.6 18l-4.6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 10.5h6M9 13.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 7l7.5 6 7.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 9.3v5.4l4.5-2.7z" fill="currentColor"/></symbol>
+    <symbol id="i-radius" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2.5 2.5"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-cents" viewBox="0 0 24 24"><path d="M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5" y="13" width="2.6" height="5" rx=".6" fill="currentColor"/><rect x="9.2" y="8" width="2.6" height="10" rx=".6" fill="currentColor"/><rect x="13.4" y="15" width="2.6" height="3" rx=".6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.5 1.2"/><rect x="17.6" y="11" width="2.6" height="7" rx=".6" fill="currentColor"/></symbol>
+    <symbol id="i-tope" viewBox="0 0 24 24"><path d="M3.5 8.5h17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2"/><path d="M5 19l4-6 3.5 3 3-5.5L19 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h3.5l2-5 3.5 10 2.5-7 1.5 2H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 7.5h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="15" cy="12" r="1.1" fill="currentColor"/><circle cx="9" cy="16" r="1.1" fill="currentColor"/><circle cx="12" cy="16" r="1.1" fill="currentColor"/><circle cx="15" cy="16" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" transform="translate(-1 0)"/><path d="M9 11h6M9 14.5h6M9 18h3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" transform="translate(-1 0)"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3.5v4M15 3.5v4M7 7.5h10v3.5a5 5 0 0 1-10 0zM12 16v4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 16a7.5 7.5 0 1 1 15 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 16l3.5-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 19.5h17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-device" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 18h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1E3A5F"/><rect x="7" y="8" width="11" height="2.6" rx="1.3" fill="#D8A64A"/><rect x="7" y="13" width="18" height="2.6" rx="1.3" fill="#E7ECF2"/><rect x="7" y="18" width="14" height="2.6" rx="1.3" fill="#10B981"/><rect x="7" y="23" width="8" height="2.6" rx="1.3" fill="#E7ECF2" opacity=".55"/><circle cx="24.5" cy="9.3" r="2.6" fill="#22D3EE"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<!-- ============================ NAVEGACIÓN ============================ -->
+<header class="topbar">
+  <div class="wrap topbar__in">
+    <a class="brand" href="#inicio" aria-label="LB GAS 23 · Monitor de Precios, inicio">
+      <svg class="brand__mark" aria-hidden="true"><use href="#mark"/></svg>
+      <span class="brand__txt"><span class="brand__name">LB GAS 23</span><span class="brand__sub">Monitor de Precios</span></span>
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú"><span></span></button>
+    <nav class="nav" id="menu" aria-label="Secciones">
+      <a href="#problema">El problema</a>
+      <a href="#capacidades">Capacidades</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#para-quien">Para quién</a>
+      <a href="#planes">Planes</a>
+      <a href="#preguntas">Preguntas frecuentes</a>
+      <a href="/cuenta/">Entrar</a>
+      <a class="btn btn--wa nav__cta" href="https://wa.me/523311776490?text=Hola%2C%20Lic.%20Bautista.%20Quiero%20solicitar%20el%20diagn%C3%B3stico%20de%20mi%20plaza.%0APermiso%20CRE%20de%20mi%20estaci%C3%B3n%3A%20%0AMunicipio%20y%20estado%3A%20" target="_blank" rel="noopener">
+        <svg aria-hidden="true"><use href="#i-chat"/></svg>Solicitar diagnóstico de mi plaza</a>
+    </nav>
+    <a class="btn btn--wa btn--sm topbar__cta" href="https://wa.me/523311776490?text=Hola%2C%20Lic.%20Bautista.%20Quiero%20solicitar%20el%20diagn%C3%B3stico%20de%20mi%20plaza.%0APermiso%20CRE%20de%20mi%20estaci%C3%B3n%3A%20%0AMunicipio%20y%20estado%3A%20" target="_blank" rel="noopener">Solicitar diagnóstico de mi plaza</a>
+  </div>
+</header>
+
+<main id="contenido">
+
+<!-- ============================ HERO ============================ -->
+<section class="hero" id="inicio" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="hero__eyebrow"><span class="dot" aria-hidden="true"></span>Inteligencia de precios para estaciones de servicio en México</p>
+      <h1 id="hero-title">Decide cada centavo con lo que cobra tu competencia real.
+        <span class="hero__sub2">No con lo que vio el despachador ni con un promedio municipal que no refleja tu calle.</span></h1>
+      <p class="hero__lede">Monitoreo diario del padrón oficial de la <strong>Comisión Nacional de Energía (CNE)</strong> dentro de tu radio real de competencia. Hecho para dueños y gerentes de operación que fijan precio cada mañana.</p>
+      <div class="hero__ctas">
+        <a class="btn btn--wa" href="/cuenta/?accion=prueba"><svg aria-hidden="true"><use href="#i-check"/></svg><span data-txt-prueba>Crear cuenta y probar gratis</span></a>
+        <a class="btn btn--ghost" data-demo href="https://wa.me/523311776490?text=Hola%2C%20Lic.%20Bautista.%20Quiero%20agendar%20una%20demo%20de%2010%20minutos%20de%20LB%20GAS%2023%20%C2%B7%20Monitor%20de%20Precios.%0AEmpresa%3A%20%0AN%C3%BAmero%20de%20estaciones%3A%20" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-play"/></svg>Agendar demo de 10 minutos</a>
+        <a class="btn btn--ghost" href="https://wa.me/523311776490?text=Hola%2C%20Lic.%20Bautista.%20Quiero%20el%20diagn%C3%B3stico%20gratis%20de%20mi%20estaci%C3%B3n.%0APermiso%20CRE%3A%20%0AMunicipio%20y%20estado%3A%20" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-chat"/></svg>Diagnóstico de mi estación por WhatsApp</a>
+      </div>
+      <div class="hero__proof">
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Cobertura nacional sobre el padrón oficial de la CNE</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Actualización diaria</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Instancia propia en escritorio y móvil</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Sin instalaciones locales</li>
+        </ul>
+      </div>
+    </div>
+
+    <figure class="ladder reveal" aria-labelledby="ladder-cap">
+      <div class="ladder__head">
+        <p class="ladder__title">Tu radio · Regular <span class="mono">5.0 km</span></p>
+        <span class="demo-tag">Ejemplo ilustrativo</span>
+      </div>
+      <div class="ladder__cols" aria-hidden="true"><span>Precio</span><span>Estaciones en ese centavo</span><span>N.º</span></div>
+      <ol class="ladder__rows" aria-label="Estaciones por centavo, ejemplo ilustrativo">
+        <li class="lrow lrow--over"><span class="lrow__p">$24.09</span><span class="lrow__dots"><i class="d"></i><i class="d"></i></span><span class="lrow__n">2</span></li>
+        <li class="lrow lrow--over"><span class="lrow__p">$24.05</span><span class="lrow__dots"><i class="d"></i></span><span class="lrow__n">1</span></li>
+        <li class="tope" aria-label="Tope voluntario de Regular: menor a 24 pesos">Tope voluntario · menor a <span class="mono">$24.00</span></li>
+        <li class="lrow lrow--pile"><span class="lrow__p">$23.99</span><span class="lrow__dots"><i class="d d--you"></i><span class="you-tag">Tú</span><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></span><span class="lrow__n">8+1</span></li>
+        <li class="lrow lrow--free"><span class="lrow__p">$23.98</span><span class="lrow__dots"><span class="free-tag">Centavo libre</span></span><span class="lrow__n">0</span></li>
+        <li class="lrow"><span class="lrow__p">$23.97</span><span class="lrow__dots"><i class="d"></i></span><span class="lrow__n">1</span></li>
+        <li class="lrow"><span class="lrow__p">$23.95</span><span class="lrow__dots"><i class="d"></i></span><span class="lrow__n">1</span></li>
+        <li class="lrow"><span class="lrow__p">$23.94</span><span class="lrow__dots"><i class="d"></i></span><span class="lrow__n">1</span></li>
+        <li class="lrow"><span class="lrow__p">$23.89</span><span class="lrow__dots"><i class="d"></i><i class="d"></i></span><span class="lrow__n">2</span></li>
+        <li class="lrow"><span class="lrow__p">$23.85</span><span class="lrow__dots"><i class="d"></i></span><span class="lrow__n">1</span></li>
+        <li class="lrow"><span class="lrow__p">$23.79</span><span class="lrow__dots"><i class="d"></i></span><span class="lrow__n">1</span></li>
+      </ol>
+      <figcaption class="ladder__foot" id="ladder-cap">
+        <p class="ladder__note"><b>Un centavo abajo, en <span class="mono">$23.98</span>, quedas solo</b> y por debajo de 8 estaciones que cobran <span class="mono">$23.99</span>. Nueve centavos más abajo, en <span class="mono">$23.89</span>, solo pasas a 3 más y vuelves a quedar empatado.</p>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================ EL PROBLEMA ============================ -->
+<section class="band paper" id="problema" aria-labelledby="problema-title">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">El problema</p>
+      <h2 id="problema-title">El promedio de tu municipio no te dice dónde estás parado.</h2>
+      <p class="lede">El precio se decide contra las estaciones que tu cliente tiene a la vista, no contra un promedio que mezcla la de enfrente con una que está a veinte kilómetros. Y en un mercado que se amontona en el mismo centavo, un solo centavo cambia tu posición en la zona.</p>
+    </div>
+
+    <div class="versus reveal">
+      <div class="versus__col versus__col--a">
+        <p class="versus__label"><i aria-hidden="true"></i>Operar a ciegas</p>
+        <p class="versus__sub">Recorrido del despachador, promedio municipal o app pública para automovilistas.</p>
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-minus"/></svg><span>El precio del vecino llega de memoria, una vez al día y de dos o tres estaciones.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-minus"/></svg><span>El promedio estatal o municipal pesa igual a la estación de enfrente que a una del otro lado de la ciudad.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-minus"/></svg><span>La app para automovilistas responde dónde cargar más barato; no te dice en qué lugar quedas tú.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-minus"/></svg><span>Bajas diez centavos sin saber a cuántos pasaste ni con cuántos quedaste empatado.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-minus"/></svg><span>El tope voluntario se revisa cuando alguien llama para preguntar.</span></li>
+        </ul>
+      </div>
+      <div class="versus__col versus__col--b">
+        <p class="versus__label"><i aria-hidden="true"></i>Inteligencia competitiva en tu radio</p>
+        <p class="versus__sub">LB GAS 23, sobre el padrón oficial de la CNE.</p>
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Cada mañana, el precio que publicó cada estación de tu radio, con la fecha del corte.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Tu lugar, tu percentil y tu diferencia contra el promedio local de tu radio, no del municipio.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Regular, Premium y diésel por separado, cada uno con su propio lugar en el radio.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Un simulador con tu propio costo que dice cuánto volumen necesita un ajuste para pagarse.</span></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>El tope voluntario leído con la letra del pacto, estación por estación.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pile reveal">
+      <div>
+        <h3>El mercado se amontona en el mismo centavo.</h3>
+        <p>Cuando cuatro de cada diez estaciones publican el mismo precio, el promedio casi no se mueve, pero tu posición sí: en el montón compites al mismo precio que la mayoría; un centavo abajo quedas solo y por debajo de todos ellos.</p>
+        <p>Por eso bajar diez centavos a ciegas cuesta dinero. Puede que con uno bastara, o que caigas en otro montón donde vuelves a quedar empatado.</p>
+      </div>
+      <div>
+        <div class="facts">
+          <div class="fact">
+            <span class="fact__big">41.3%</span>
+            <span class="fact__what">de las estaciones que publican Regular lo hacían en <span class="mono">$23.99</span> exacto</span>
+            <span class="fact__bar" aria-hidden="true"><span class="w-413"></span></span>
+          </div>
+          <div class="fact">
+            <span class="fact__big">44.0%</span>
+            <span class="fact__what">de las que publican diésel, en <span class="mono">$27.00</span> exacto</span>
+            <span class="fact__bar" aria-hidden="true"><span class="w-440"></span></span>
+          </div>
+        </div>
+        <p class="src">Cálculo de LB GAS 23 sobre el padrón público de precios de la CNE, corte del 29 de noviembre de 2026: 13,791 estaciones con Regular y 10,477 con diésel.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ASIMETRÍA DEL CENTAVO ============================ -->
+<section class="band" id="asimetria" aria-labelledby="asim-title">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">La asimetría del centavo</p>
+      <h2 id="asim-title">Mueve tu precio y mira qué pasa en el radio.</h2>
+      <p class="lede">Diecinueve estaciones en un radio de 5 km: la tuya y dieciocho competidores. Desliza tu precio de Regular entre <span class="mono">$23.79</span> y <span class="mono">$24.09</span> y observa con cuántas compartes centavo, a cuántas pasas y en qué punto cruzas el tope voluntario.</p>
+    </div>
+
+    <div class="sim reveal" id="sim">
+      <div class="sim__top">
+        <p class="sim__title">Radio de 5.0 km · Regular <span class="mono">18 competidores</span></p>
+        <span class="demo-tag">Ejemplo ilustrativo de interfaz · estaciones y precios ficticios</span>
+      </div>
+      <div class="sim__body">
+        <div>
+          <div class="sim__chart">
+            <div class="fig" id="simFig" role="img" aria-label="Gráfica de puntos: estaciones del radio por precio, con tu precio y el tope voluntario marcados"><svg id="simSvg" aria-hidden="true"></svg></div>
+            <div class="legend" aria-hidden="true">
+              <span><i class="lg-cheap"></i>Más barata que tú</span>
+              <span><i class="lg-tie"></i>Mismo precio que tú</span>
+              <span><i class="lg-exp"></i>Más cara que tú</span>
+              <span><i class="lg-tope"></i>Tope voluntario</span>
+            </div>
+          </div>
+          <div class="sim__ctrl">
+            <div class="sim__ctrl-row">
+              <output class="price-out" id="simOut" for="simRange">$23.99</output>
+              <label class="range">
+                <span class="sr-only">Tu precio de Regular, en pesos por litro</span>
+                <input type="range" id="simRange" min="2379" max="2409" step="1" value="2399" aria-valuetext="23 pesos con 99 centavos">
+                <span class="range__scale" aria-hidden="true"><span>$23.79</span><span>$24.09</span></span>
+              </label>
+            </div>
+            <div class="steps" role="group" aria-label="Ajuste rápido de precio">
+              <button class="step" type="button" data-step="-10">−10¢</button>
+              <button class="step" type="button" data-step="-1">−1¢</button>
+              <button class="step" type="button" data-step="1">+1¢</button>
+              <button class="step" type="button" data-step="10">+10¢</button>
+              <button class="step step--reset" type="button" data-reset>Volver a $23.99</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim__read" aria-live="polite">
+          <div class="read">
+            <p class="read__k">Tu centavo</p>
+            <p class="read__v" id="rdCent">Compartes <span class="mono">$23.99</span> con 8 estaciones</p>
+          </div>
+          <div class="read">
+            <p class="read__k">Tu lugar en el radio (del más barato al más caro)</p>
+            <p class="read__v" id="rdRank">Lugar <span class="mono">8</span> de 19, empatado</p>
+            <div class="seg" aria-hidden="true"><span class="s-cheap" id="sgC"></span><span class="s-tie" id="sgT"></span><span class="s-exp" id="sgE"></span></div>
+            <p class="seg-l"><span>Más baratas <b id="nC">7</b></span><span>Empatadas <b id="nT">8</b></span><span>Más caras <b id="nE">3</b></span></p>
+          </div>
+          <div class="read">
+            <p class="read__k">Tope voluntario de Regular (menor a <span class="mono">$24.00</span>)</p>
+            <p class="tope-chip tope-chip--in" id="rdTope">Dentro · a <span class="mono">$0.01</span> del tope</p>
+          </div>
+          <p class="sim__msg" id="rdMsg">Punto de partida del ejemplo: estás en el centavo donde se amontona el radio. Prueba <b>−1¢</b>.</p>
+        </div>
+      </div>
+      <p class="sim__fine">Datos ficticios para explicar el mecanismo. En tu instancia, las estaciones y los precios son los que publica la CNE para tu radio real. Un precio de <span class="mono">$24.00</span> exactos queda fuera del compromiso en lectura estricta («menor a»).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ PARA QUIÉN ============================ -->
+<section class="band" id="para-quien" aria-labelledby="quien-title">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">Para quién</p>
+      <h2 id="quien-title">Tres puestos, la misma lectura del mercado.</h2>
+      <p class="lede">Cada quien entra con su propio usuario a la misma instancia, sin costo por usuario.</p>
+    </div>
+    <div class="audiencias reveal">
+      <article class="audiencia">
+        <h3>Dueño de estación o de red</h3>
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Tus estaciones juntas en «Mis estaciones»: precio, lugar en su radio y diferencia contra el promedio local.</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Lectura de cada precio frente al compromiso voluntario de la Estrategia Nacional.</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Simulador con tu costo y tu venta, guardados solo en tu navegador.</li>
+        </ul>
+      </article>
+      <article class="audiencia">
+        <h3>Supervisor o gerente de estación</h3>
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Cada mañana, el precio que publicó cada estación de su radio, con la fecha del corte.</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Quién en la zona mueve precio seguido, quién ajusta de vez en cuando y quién lo sostiene.</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Abre en el celular y se agrega a la pantalla de inicio.</li>
+        </ul>
+      </article>
+      <article class="audiencia">
+        <h3>Distribuidor o comercializadora</h3>
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Padrón por estado, municipio y radio para ubicar estaciones y grupos operadores.</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Las estaciones con el precio más alto de cada radio (franja P90), para prospectar.</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Plan Comercializadora con propuesta a la medida de tu cobertura.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ CAPACIDADES ============================ -->
+<section class="band" id="capacidades" aria-labelledby="cap-title">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">Capacidades del servicio</p>
+      <h2 id="cap-title">Lo que tienes enfrente cada mañana.</h2>
+      <p class="lede">Seis lecturas del padrón oficial de la CNE, calculadas para tu estación y tu radio. Lo marcado como <span class="cap-badge">En incorporación</span> todavía no está en las instancias; lo señalamos para que sepas con exactitud qué recibes hoy.</p>
+    </div>
+
+    <div class="bento">
+      <article class="cell cell--w2 reveal">
+        <div class="cell__top"><span class="ico"><svg aria-hidden="true"><use href="#i-radius"/></svg></span><span class="demo-tag">Ejemplo ilustrativo</span></div>
+        <h3>Radio competitivo geodésico</h3>
+        <p>Tu competencia real a 2 km, 5 km o el radio que definas, medida en línea recta sobre coordenadas y no por límites municipales. En cada producto ves <strong>tu lugar entre los competidores del radio, tu percentil y tu diferencia contra el promedio local</strong>.</p>
+        <div class="cell__art radius-art">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="92" fill="rgba(34,211,238,.04)" stroke="rgba(34,211,238,.35)" stroke-dasharray="4 4"/>
+            <circle cx="100" cy="100" r="46" fill="none" stroke="rgba(148,163,184,.25)" stroke-dasharray="3 4"/>
+            <g fill="#5B6B80"><circle cx="62" cy="58" r="5"/><circle cx="140" cy="70" r="5"/><circle cx="156" cy="118" r="5"/><circle cx="48" cy="128" r="5"/><circle cx="92" cy="160" r="5"/><circle cx="128" cy="150" r="5"/><circle cx="76" cy="96" r="5"/><circle cx="120" cy="102" r="5"/></g>
+            <g fill="#10B981"><circle cx="110" cy="40" r="5"/><circle cx="168" cy="92" r="5"/><circle cx="36" cy="92" r="5"/></g>
+            <circle cx="100" cy="100" r="8" fill="#22D3EE"/><circle cx="100" cy="100" r="13" fill="none" stroke="rgba(34,211,238,.45)" stroke-width="2"/>
+            <path d="M100 100L188 120" stroke="rgba(34,211,238,.6)" stroke-width="1.2"/>
+            <text x="150" y="104" fill="#67E8F9" font-size="11" font-family="IBM Plex Mono, monospace">5.0 km</text>
+          </svg>
+          <dl>
+            <div><dt>Radio</dt><dd>5.0 km</dd></div>
+            <div><dt>Competidores en el radio</dt><dd>18</dd></div>
+            <div><dt>Tu lugar · Regular</dt><dd>8 de 19</dd></div>
+            <div><dt>Contra el promedio local</dt><dd>+$0.02</dd></div>
+            <div><dt>Banda local</dt><dd>P50–P75</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="cell reveal" data-cap="mapaCentavos">
+        <div class="cell__top"><span class="ico"><svg aria-hidden="true"><use href="#i-cents"/></svg></span><span class="cap-badge">En incorporación</span></div>
+        <h3>Mapa de centavos del radio</h3>
+        <p>Cuántos competidores están exactamente en cada centavo, con tu posición marcada. Ves dónde se amontonan tus vecinos y dónde hay huecos en la línea de precios <strong>antes de mover tu tablero</strong>.</p>
+        <div class="cell__art chips"><span class="chip">$23.97 · 1</span><span class="chip chip--g">$23.98 · 0</span><span class="chip">$23.99 · 8</span></div>
+      </article>
+
+      <article class="cell reveal">
+        <div class="cell__top"><span class="ico"><svg aria-hidden="true"><use href="#i-tope"/></svg></span></div>
+        <h3>Exposición al tope SENER</h3>
+        <p>Cada estación leída contra el compromiso voluntario de la Estrategia Nacional: Regular menor a <span class="mono">$24.00</span> y diésel menor a <span class="mono">$27.00</span>. <strong>Se lee con la letra del pacto: un precio igual al tope cuenta como fuera.</strong></p>
+        <p class="cap-line" data-cap="exposicionComparada">Comparativa de lectura estricta contra lectura laxa y holgura de tu plaza <span class="cap-badge">En incorporación</span></p>
+        <p class="cell__fact">En el corte del 29 de noviembre de 2026, <span class="mono">44.0%</span> del diésel publicado estaba exactamente en <span class="mono">$27.00</span>: dentro si se lee «hasta», fuera si se lee «menor a».
+          <small>Pacto voluntario entre el Gobierno Federal y el sector gasolinero, renovado por seis meses el 20 de agosto de 2026. No es una norma sancionable.</small></p>
+      </article>
+
+      <article class="cell cell--w2 reveal">
+        <div class="cell__top"><span class="ico"><svg aria-hidden="true"><use href="#i-pulse"/></svg></span><span class="demo-tag">Ejemplo ilustrativo</span></div>
+        <h3>Conducta de precios en tu zona</h3>
+        <p>Cada grupo operador clasificado por lo que ha hecho en los cortes acumulados: <strong>quién mueve precio seguido, quién ajusta de vez en cuando y quién lo sostiene</strong>. Es frecuencia observada, con los días de registro a la vista; nunca un pronóstico.</p>
+        <div class="cell__art conduct">
+          <div><span>Grupo operador A · 6 estaciones</span><span class="tag tag--mueve">Mueve seguido</span></div>
+          <div><span>Grupo operador B · 3 estaciones</span><span class="tag tag--ajusta">Ajusta ocasionalmente</span></div>
+          <div><span>Grupo operador C · 2 estaciones</span><span class="tag tag--sostiene">Sostiene precio</span></div>
+          <div><span>Grupo operador D · 4 estaciones</span><span class="tag tag--ajusta">Ajusta ocasionalmente</span></div>
+          <div><span>Grupo operador E · 1 estación</span><span class="tag tag--sostiene">Sostiene precio</span></div>
+        </div>
+        <p class="cap-line" data-cap="reaccionRadio">Quién mueve primero y quién reacciona dentro de tu radio <span class="cap-badge">En incorporación</span></p>
+      </article>
+
+      <article class="cell cell--w2 reveal">
+        <div class="cell__top"><span class="ico"><svg aria-hidden="true"><use href="#i-calc"/></svg></span><span class="demo-tag">Ejemplo ilustrativo</span></div>
+        <h3>Simulador táctico de punto de equilibrio</h3>
+        <p>Calcula cuántos litros adicionales al día necesitas para que un ajuste en centavos se pague, <strong>usando solo el costo puesto en estación y la venta diaria que tú capturas</strong>. Si el precio simulado queda en o bajo tu costo, bloquea la proyección y lo dice: operación a pérdida.</p>
+        <dl class="cell__art sim-mini">
+          <div><dt>Costo por litro (lo capturas tú)</dt><dd>$21.40</dd></div>
+          <div><dt>Margen por litro · $23.99 → $23.89</dt><dd>$2.59 → $2.49</dd></div>
+          <div><dt>Litros extra al día para empatar (venta de 15,000 L)</dt><dd class="ok">+603 L</dd></div>
+        </dl>
+        <p class="mk-lock">Precio simulado en o bajo el costo: no proyecta utilidad ni punto de equilibrio y muestra «Operación a pérdida».</p>
+      </article>
+
+      <article class="cell reveal">
+        <div class="cell__top"><span class="ico"><svg aria-hidden="true"><use href="#i-doc"/></svg></span></div>
+        <h3>Postura diaria, Modo Dueño y briefing</h3>
+        <p>Al abrir, un resumen de cada una de tus estaciones frente a su mercado local: <strong>precio, lugar y diferencia</strong>, sin buscar en tablas.</p>
+        <p class="cap-line" data-cap="modoDueno">Modo Dueño: resumen de 60 segundos en el celular <span class="cap-badge">En incorporación</span></p>
+        <p class="cap-line" data-cap="briefingPdf">Briefing diario para imprimir o guardar como PDF <span class="cap-badge">En incorporación</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ INSTANCIA: PESTAÑAS ============================ -->
+<section class="band" id="instancia" aria-labelledby="inst-title">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">Así opera tu instancia</p>
+      <h2 id="inst-title">Cinco preguntas que respondes antes de abrir.</h2>
+      <p class="lede">Cada cliente recibe una instancia propia, configurada con sus estaciones, su radio y su recorte de datos. Estas son las vistas con las que se decide el precio del día.</p>
+    </div>
+
+    <div class="views reveal">
+      <div class="tabs" role="tablist" aria-label="Vistas de la instancia">
+        <button class="tab" role="tab" id="tab-1" aria-controls="pn-1" aria-selected="true"><span class="tab__name">Postura de hoy</span><span class="tab__q">¿Dónde quedé hoy frente a mi radio?</span></button>
+        <button class="tab" role="tab" id="tab-2" aria-controls="pn-2" aria-selected="false" tabindex="-1" data-cap="mapaCentavos"><span class="tab__name">Mapa de centavos</span><span class="cap-badge">En incorporación</span><span class="tab__q">¿Si bajo, a quién paso y con quién me empato?</span></button>
+        <button class="tab" role="tab" id="tab-3" aria-controls="pn-3" aria-selected="false" tabindex="-1"><span class="tab__name">Exposición SENER</span><span class="tab__q">¿Qué estaciones están en el tope o arriba?</span></button>
+        <button class="tab" role="tab" id="tab-4" aria-controls="pn-4" aria-selected="false" tabindex="-1"><span class="tab__name">Simulador de equilibrio</span><span class="tab__q">¿Cuánto volumen necesita este ajuste para pagarse?</span></button>
+        <button class="tab" role="tab" id="tab-5" aria-controls="pn-5" aria-selected="false" tabindex="-1" data-cap="briefingPdf"><span class="tab__name">Briefing diario</span><span class="cap-badge">En incorporación</span><span class="tab__q">¿Qué le paso hoy a mi gerencia?</span></button>
+      </div>
+
+      <div>
+        <!-- 1 · Postura de hoy -->
+        <div class="panel" role="tabpanel" id="pn-1" aria-labelledby="tab-1" tabindex="0">
+          <div class="frame">
+            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame__url">instancia · postura comercial de hoy</span></div>
+            <div class="frame__body mk">
+              <div class="mk__h"><span class="mk__t">Postura comercial de hoy · Regular</span><span class="demo-tag">Ejemplo ilustrativo de interfaz</span></div>
+              <div class="mk-kpis">
+                <div class="mk-kpi"><span>Estaciones propias</span><b>2</b></div>
+                <div class="mk-kpi"><span>Radio configurado</span><b>5.0 km</b></div>
+                <div class="mk-kpi"><span>Corte CNE</span><b>del día</b></div>
+              </div>
+              <div class="mk-card">
+                <span class="mk-card__name">Estación Norte</span><span class="mk-card__price">$23.94</span>
+                <span class="mk-card__row"><span class="chip">Lugar 5 de 19</span><span class="chip chip--g">−$0.03 vs. promedio local</span><span class="chip">P25–P50</span></span>
+              </div>
+              <div class="mk-card">
+                <span class="mk-card__name">Estación Centro</span><span class="mk-card__price">$24.05</span>
+                <span class="mk-card__row"><span class="chip">Lugar 11 de 12</span><span class="chip">+$0.09 vs. promedio local</span><span class="chip chip--a">En o sobre el tope</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="panel__txt">
+            <h3>Dónde quedó cada estación tuya, sin buscar en tablas.</h3>
+            <ul>
+              <li><b>01</b><span>Cada estación con su precio del corte, su lugar en el radio y su diferencia contra el promedio local.</span></li>
+              <li><b>02</b><span>Las bandas son percentiles de tu radio (P25, P50, P75, P90), no el promedio municipal ni la metodología de márgenes de Profeco.</span></li>
+              <li><b>03</b><span>Si tu radio no tiene suficientes competidores para comparar, la pantalla lo dice y amplía el alcance al municipio de forma explícita.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 2 · Mapa de centavos -->
+        <div class="panel" role="tabpanel" id="pn-2" aria-labelledby="tab-2" tabindex="0" hidden>
+          <div class="frame">
+            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame__url">instancia · mapa de centavos</span></div>
+            <div class="frame__body mk">
+              <div class="mk__h"><span class="mk__t">Competidores por centavo · radio 5.0 km</span><span class="demo-tag">Ejemplo ilustrativo de interfaz</span></div>
+              <div class="cents" aria-hidden="true">
+                <div><em>1</em><span class="h-12"></span></div>
+                <div><em>2</em><span class="h-25"></span></div>
+                <div><em>1</em><span class="h-12"></span></div>
+                <div><em>1</em><span class="h-12"></span></div>
+                <div><em>1</em><span class="h-12"></span></div>
+                <div class="is-free"><em>0</em><span></span></div>
+                <div class="is-you"><em>8+tú</em><span class="h-100"></span></div>
+                <div class="is-over"><em>1</em><span class="h-12"></span></div>
+                <div class="is-over"><em>2</em><span class="h-25"></span></div>
+              </div>
+              <div class="cents-x" aria-hidden="true"><span>23.85</span><span>23.89</span><span>23.94</span><span>23.95</span><span>23.97</span><span>23.98</span><span>23.99</span><span>24.05</span><span>24.09</span></div>
+              <p class="mk__s">En <span class="mono">$23.99</span> hay 8 competidores. En <span class="mono">$23.98</span>, ninguno.</p>
+            </div>
+          </div>
+          <div class="panel__txt">
+            <div class="panel__meta" data-cap="mapaCentavos"><span class="cap-badge">En incorporación</span></div>
+            <h3>Los huecos de la línea de precios, a la vista.</h3>
+            <ul>
+              <li><b>01</b><span>Cuántos competidores están exactamente en cada centavo de tu radio, con tu precio marcado.</span></li>
+              <li><b>02</b><span>Los centavos donde no hay nadie: ahí un ajuste te deja solo en lugar de meterte en otro montón.</span></li>
+              <li><b>03</b><span>La respuesta antes de mover el tablero: con cuántos te empatas y a cuántos pasas por abajo.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 3 · Exposición SENER -->
+        <div class="panel" role="tabpanel" id="pn-3" aria-labelledby="tab-3" tabindex="0" hidden>
+          <div class="frame">
+            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame__url">instancia · estrategia nacional SENER</span></div>
+            <div class="frame__body mk">
+              <div class="mk__h"><span class="mk__t">Tu estación frente al tope voluntario</span><span class="demo-tag">Ejemplo ilustrativo de interfaz</span></div>
+              <table class="mk-table">
+                <thead><tr><th>Producto</th><th class="n">Tu precio</th><th class="n">Compromiso</th><th>Lectura estricta</th></tr></thead>
+                <tbody>
+                  <tr><td>Regular</td><td class="n">$23.99</td><td class="n">&lt; $24.00</td><td><span class="chip chip--g">Dentro · a $0.01 del tope</span></td></tr>
+                  <tr><td>Diésel</td><td class="n">$27.00</td><td class="n">&lt; $27.00</td><td><span class="chip chip--a">En el tope: fuera</span></td></tr>
+                  <tr><td>Premium</td><td class="n">$25.89</td><td class="n">Sin tope</td><td><span class="chip">No aplica</span></td></tr>
+                </tbody>
+              </table>
+              <p class="mk__s">En el municipio filtrado: 3 de 18 estaciones en el tope de Regular o arriba.</p>
+            </div>
+          </div>
+          <div class="panel__txt">
+            <h3>El pacto leído con su letra, no con la de la prensa.</h3>
+            <ul>
+              <li><b>01</b><span>Regular contra <span class="mono">$24.00</span> y diésel contra <span class="mono">$27.00</span>. Igual al tope cuenta como fuera, porque el compromiso dice «menor a».</span></li>
+              <li><b>02</b><span>Tu estación y el conteo del mercado que tengas filtrado: cuántas estaciones están en el tope o arriba.</span></li>
+              <li><b>03</b><span>Premium no tiene tope. El pacto es voluntario: excederlo tiene costo comercial y de exposición pública, no una multa.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 4 · Simulador -->
+        <div class="panel" role="tabpanel" id="pn-4" aria-labelledby="tab-4" tabindex="0" hidden>
+          <div class="frame">
+            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame__url">instancia · simulador táctico</span></div>
+            <div class="frame__body mk">
+              <div class="mk__h"><span class="mk__t">Simulador táctico · Regular</span><span class="demo-tag">Ejemplo ilustrativo de interfaz</span></div>
+              <div class="mk-form">
+                <div class="mk-field"><span>Precio simulado</span><b>$23.89</b><small>hoy $23.99</small></div>
+                <div class="mk-field"><span>Venta diaria</span><b>15,000 L</b><small>la capturas tú</small></div>
+                <div class="mk-field"><span>Costo por litro</span><b>$21.40</b><small>lo capturas tú</small></div>
+              </div>
+              <div class="mk-result"><span>Litros adicionales al día para dejar la misma utilidad</span><b>+603 L</b></div>
+              <p class="mk-lock">Si el precio simulado queda en o bajo el costo, la proyección se bloquea: «Operación a pérdida (margen negativo bruto)».</p>
+            </div>
+          </div>
+          <div class="panel__txt">
+            <h3>El ajuste, medido con tus números.</h3>
+            <ul>
+              <li><b>01</b><span>Capturas tu costo puesto en estación y tu venta diaria; nada se estima por ti y nada sale de tu dispositivo.</span></li>
+              <li><b>02</b><span>Calcula los litros adicionales al día que necesita un ajuste para dejar la misma utilidad que hoy.</span></li>
+              <li><b>03</b><span>Si el precio simulado queda en o bajo tu costo, no proyecta nada y muestra «Operación a pérdida».</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 5 · Briefing -->
+        <div class="panel" role="tabpanel" id="pn-5" aria-labelledby="tab-5" tabindex="0" hidden>
+          <div class="frame">
+            <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame__url">instancia · briefing diario</span></div>
+            <div class="frame__body mk">
+              <div class="mk__h"><span class="mk__t">Hoja de postura diaria</span><span class="demo-tag">Ejemplo ilustrativo de interfaz</span></div>
+              <div class="sheet" aria-hidden="true">
+                <div class="sheet__h"><b>Briefing diario · Estación Norte</b><span>Corte CNE del día</span></div>
+                <div class="sheet__row">
+                  <div class="sheet__box">Regular<b>$23.94</b></div>
+                  <div class="sheet__box">Lugar en 5.0 km<b>5 de 19</b></div>
+                  <div class="sheet__box">Tope<b>Dentro</b></div>
+                </div>
+                <div class="sheet__line"></div><div class="sheet__line s"></div><div class="sheet__line"></div>
+                <p class="sheet__foot">No estima márgenes de terceros ni accede a información volumétrica de ninguna estación.</p>
+              </div>
+              <span class="mk-btn" aria-hidden="true">Imprimir / Guardar como PDF</span>
+            </div>
+          </div>
+          <div class="panel__txt">
+            <div class="panel__meta" data-cap="briefingPdf"><span class="cap-badge">En incorporación</span></div>
+            <h3>Una hoja para la junta de las ocho.</h3>
+            <ul>
+              <li><b>01</b><span>La postura del día en una hoja: precio, lugar en el radio, exposición al tope y fecha del corte.</span></li>
+              <li><b>02</b><span>Se imprime o se guarda como PDF desde el navegador, sin programas adicionales.</span></li>
+              <li><b>03</b><span>No incluye márgenes, volúmenes ni proyecciones: solo lo publicado y verificado.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ LO QUE NO HACE ============================ -->
+<section class="band" id="privacidad" aria-labelledby="priv-title">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">Privacidad y rigor</p>
+      <h2 id="priv-title">Lo que LB GAS 23 no hace.</h2>
+      <p class="lede">Lo decimos antes de que lo preguntes, porque es lo primero que pregunta un dueño de estación.</p>
+    </div>
+    <div class="nots reveal">
+      <div class="not"><span class="not__x"><svg aria-hidden="true"><use href="#i-gauge"/></svg></span><div><h3><strong>No</strong> accede a tus controles volumétricos ni a tu volumen de ventas.</h3><p>No pedimos acceso a tus controles volumétricos (Anexo 21 de la Resolución Miscelánea Fiscal del SAT), a tus facturas ni a tu punto de venta.</p></div></div>
+      <div class="not"><span class="not__x"><svg aria-hidden="true"><use href="#i-plug"/></svg></span><div><h3><strong>No</strong> instala nada en tu estación.</h3><p>Es una plataforma web: abre en el navegador del escritorio o del celular y se puede agregar a la pantalla de inicio. Sin servidores locales ni integraciones.</p></div></div>
+      <div class="not"><span class="not__x"><svg aria-hidden="true"><use href="#i-tope"/></svg></span><div><h3><strong>No</strong> estima márgenes de terceros ni pronostica precios.</h3><p>Trabaja con los precios que cada estación publica en el padrón oficial. Sin costo por litro no hay margen, y no se calcula el de nadie.</p></div></div>
+      <div class="not"><span class="not__x"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><div><h3><strong>No</strong> recibe tu costo ni tu venta.</h3><p>Lo que capturas en el simulador se guarda en el navegador de tu dispositivo. No se envía a LB GAS 23 ni a nadie más.</p></div></div>
+    </div>
+    <div class="pledge reveal">
+      <p>Para preparar tu diagnóstico solo necesitamos el <strong>permiso CRE</strong> de tu estación.</p>
+      <a class="btn btn--wa" href="https://wa.me/523311776490?text=Hola%2C%20Lic.%20Bautista.%20Quiero%20el%20diagn%C3%B3stico%20gratis%20de%20mi%20estaci%C3%B3n.%0APermiso%20CRE%3A%20%0AMunicipio%20y%20estado%3A%20" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-chat"/></svg>Enviar mi permiso por WhatsApp</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ CÓMO FUNCIONA ============================ -->
+<section class="band" id="como-funciona" aria-labelledby="flow-title">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">Cómo funciona</p>
+      <h2 id="flow-title">Del permiso CRE a tu primera mañana con datos.</h2>
+    </div>
+    <ol class="flow">
+      <li class="reveal"><span class="flow__n">Paso 1</span><h3>Diagnóstico de tu plaza</h3><p>Nos compartes tu permiso CRE por WhatsApp o correo. Recibes un diagnóstico de tu radio en una hoja PDF y una demostración en video de cinco minutos.</p><p class="flow__time">Sin costo y sin compromiso</p></li>
+      <li class="reveal"><span class="flow__n">Paso 2</span><h3>Despliegue de tu instancia</h3><p>Configuramos tu instancia con tus estaciones y tu radio, y la entregamos lista para dirección y gerencia.</p><p class="flow__time">24 a 48 horas tras la confirmación y el pago</p></li>
+      <li class="reveal"><span class="flow__n">Paso 3</span><h3>Operación diaria</h3><p>Consultas tu posición cada mañana desde el escritorio o el celular. Sin instalaciones ni mantenimiento de tu parte.</p><p class="flow__time">Padrón actualizado cada día</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================ PLANES ============================ -->
+<section class="band" id="planes" aria-labelledby="plan-title">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">Planes</p>
+      <h2 id="plan-title">Una cuota mensual. Sin cargo de implementación.</h2>
+      <p class="lede">Precios en pesos mexicanos, más IVA. Se cobran las estaciones que monitoreas, no las que tienes.</p>
+    </div>
+
+    <div class="plans">
+      <article class="plan reveal">
+        <div><h3 class="plan__name">Plan Estación</h3><p class="plan__for">Para una estación.</p></div>
+        <p class="plan__price"><span class="mono">$1,500</span><small>MXN al mes + IVA</small></p>
+        <p class="plan__alt">Anual anticipado: <span class="mono">$14,400</span> + IVA. Equivale a <span class="mono">$1,200</span> al mes: <em>ahorras <span class="mono">$3,600</span></em>.</p>
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Radio competitivo configurado a tu plaza</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Postura diaria, tope SENER y simulador</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Sin costo por usuario: dirección y gerencia usan la misma instancia</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Sin plazo forzoso; cancelación con 30 días naturales de aviso</li>
+        </ul>
+        <a class="btn btn--ghost" href="/cuenta/?accion=contratar&amp;estaciones=1&amp;periodo=mensual"><svg aria-hidden="true"><use href="#i-check"/></svg>Contratar Plan Estación</a>
+      </article>
+
+      <article class="plan plan--feat reveal">
+        <span class="plan__flag">Menor costo por estación</span>
+        <div><h3 class="plan__name">Plan Red</h3><p class="plan__for">De 2 a 15 estaciones, con vista consolidada de tu red.</p></div>
+        <p class="plan__price"><span class="mono">$1,500</span><small>la primera + <span class="mono">$700</span> por cada sucursal adicional, al mes + IVA</small></p>
+        <table class="tier">
+          <caption class="sr-only">Precio del Plan Red por número de estaciones, más IVA</caption>
+          <thead><tr><th scope="col">Estaciones</th><th scope="col">Mensual</th><th scope="col">Anual anticipado</th></tr></thead>
+          <tbody>
+            <tr><td>2</td><td>$2,200</td><td>$21,000</td></tr>
+            <tr><td>3</td><td>$2,900</td><td>$27,500</td></tr>
+            <tr><td>4</td><td>$3,600</td><td>$34,500</td></tr>
+            <tr><td>5</td><td>$4,300</td><td>$41,000</td></tr>
+            <tr class="is-cap"><td>6 a 15</td><td>$5,000</td><td>$48,000</td></tr>
+            <tr><td>16 o más</td><td>Cotización</td><td>Cotización</td></tr>
+          </tbody>
+        </table>
+        <p class="tier__note">A partir de la sexta estación el precio deja de subir. Cada sucursal se mide contra su propio radio y todas aparecen juntas en «Mis estaciones».</p>
+        <a class="btn btn--wa" href="#calculadora"><svg aria-hidden="true"><use href="#i-calc"/></svg>Calcular y contratar Plan Red</a>
+      </article>
+
+      <article class="plan reveal">
+        <div><h3 class="plan__name">Plan Comercializadora</h3><p class="plan__for">Comercializadoras y corporativos.</p></div>
+        <p class="plan__price"><span class="mono">$8,500</span><small>MXN al mes + IVA</small></p>
+        <p class="plan__alt">Anual anticipado: <span class="mono">$55,000</span> + IVA, contra <span class="mono">$102,000</span> de doce mensualidades: <em>ahorras <span class="mono">$47,000</span></em>.</p>
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Padrón nacional con filtros por estado, municipio y radio</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Las estaciones con el precio más alto de cada radio (franja P90), para prospectar</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Hasta 15 subcuentas para tu cartera de clientes, incluidas en la modalidad anual</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Soporte por WhatsApp y correo, con sesión de capacitación para tu equipo</li>
+        </ul>
+        <a class="btn btn--ghost" href="https://wa.me/523311776490?text=Hola%2C%20Lic.%20Bautista.%20Me%20interesa%20el%20Plan%20Comercializadora%20%2F%20Corporativo.%0AEmpresa%3A%20%0APlaza%20o%20regi%C3%B3n%20de%20inter%C3%A9s%3A%20" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-chat"/></svg>Solicitar propuesta</a>
+      </article>
+    </div>
+
+    <form class="calc reveal" id="calculadora" action="/cuenta/" method="get" aria-labelledby="calc-title">
+      <input type="hidden" name="accion" value="contratar">
+      <div class="calc__head">
+        <h3 id="calc-title">Calcula tu plan</h3>
+        <p>Se cobran las estaciones que monitoreas. Hasta 15 en línea; para más, cotización.</p>
+      </div>
+      <div class="calc__row">
+        <label for="calcN">Estaciones a monitorear: <output id="calcNOut" for="calcN" class="mono">1</output></label>
+        <input id="calcN" name="estaciones" type="range" min="1" max="15" step="1" value="1">
+      </div>
+      <fieldset class="calc__row calc__periodo">
+        <legend>Forma de pago</legend>
+        <label><input type="radio" name="periodo" value="mensual" checked> Mensual con tarjeta</label>
+        <label><input type="radio" name="periodo" value="anual"> Anual anticipado (tarjeta o transferencia SPEI)</label>
+      </fieldset>
+      <p class="calc__total" aria-live="polite"><span class="mono" id="calcMonto">$1,500</span> <small id="calcDetalle">MXN al mes + IVA</small></p>
+      <div class="calc__ctas">
+        <button class="btn btn--wa" type="submit">Contratar</button>
+        <a class="btn btn--ghost" href="/cuenta/?accion=prueba"><span data-txt-prueba>Probar gratis primero</span></a>
+      </div>
+    </form>
+
+    <p class="terms reveal">
+      <span>Todos los precios más IVA</span>
+      <span>Sin cargo de implementación</span>
+      <span>Mensualidad con tarjeta; anualidad con tarjeta o transferencia SPEI</span>
+      <span>Mensual sin plazo forzoso, con 30 días naturales de aviso para cancelar</span>
+      <span>Anual: tarifa congelada 12 meses y devolución proporcional de los meses no transcurridos si cancelas</span>
+    </p>
+  </div>
+</section>
+
+<!-- ============================ PREGUNTAS FRECUENTES ============================ -->
+<section class="band" id="preguntas" aria-labelledby="faq-title">
+  <div class="wrap faq">
+    <div class="faq__side reveal">
+      <p class="kicker">Preguntas frecuentes</p>
+      <h2 id="faq-title">Lo que pregunta un dueño de estación antes de contratar.</h2>
+      <p class="lede">Si tu pregunta no está aquí, escríbenos. Contesta el Lic. Luis Bautista.</p>
+      <a class="btn btn--ghost" href="https://wa.me/523311776490?text=Hola%2C%20Lic.%20Bautista.%20Tengo%20una%20pregunta%20sobre%20LB%20GAS%2023%20%C2%B7%20Monitor%20de%20Precios%3A%20" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-chat"/></svg>Hacer otra pregunta</a>
+    </div>
+    <div class="reveal">
+      <details class="qa" name="faq">
+        <summary>¿Cómo funciona la prueba gratis?<span class="qa__i" aria-hidden="true"></span></summary>
+        <div class="qa__a"><p>Creas tu cuenta con tu correo, eliges la entidad que quieres monitorear y activas la prueba. No pide tarjeta. Al terminar, el acceso se detiene solo; si quieres seguir, contratas desde tu cuenta.</p></div>
+      </details>
+      <details class="qa" name="faq">
+        <summary>¿Cómo pago y cómo obtengo mi factura?<span class="qa__i" aria-hidden="true"></span></summary>
+        <div class="qa__a"><p>La mensualidad se cobra con tarjeta de crédito o débito y se renueva cada mes. La anualidad es un pago único con tarjeta o con transferencia SPEI a la cuenta que te indica la pantalla de pago.</p><p>En tu cuenta capturas RFC, razón social, régimen fiscal, código postal fiscal y uso del CFDI; con esos datos se emite tu CFDI 4.0.</p></div>
+      </details>
+      <details class="qa" name="faq">
+        <summary>¿Puedo cambiar el número de estaciones o cancelar en línea?<span class="qa__i" aria-hidden="true"></span></summary>
+        <div class="qa__a"><p>Sí. Desde «Mi cuenta» abres el portal de pagos, donde cambias el número de estaciones, actualizas tu tarjeta, descargas tus recibos o cancelas. La cancelación surte efecto al terminar el periodo que ya pagaste.</p></div>
+      </details>
+      <details class="qa" name="faq">
+        <summary>¿En qué se diferencia de la app de Profeco o de las apps para automovilistas?<span class="qa__i" aria-hidden="true"></span></summary>
+        <div class="qa__a"><p>Esas herramientas responden una pregunta del consumidor: dónde cargar más barato. LB GAS 23 responde la del operador: <strong>en qué lugar queda tu estación dentro de su radio, qué pasa si mueves un centavo y cómo se lee tu precio frente al tope voluntario</strong>.</p><p>Además, trabaja con tu radio real de competencia y con el costo que tú capturas, cosas que una app pública no puede tener.</p></div>
+      </details>
+      <details class="qa" name="faq">
+        <summary>¿Necesito dar acceso a mi sistema volumétrico o a mis facturas?<span class="qa__i" aria-hidden="true"></span></summary>
+        <div class="qa__a"><p>No. El servicio trabaja con el padrón público de precios de la CNE y con tu permiso CRE para ubicar tu estación. No pedimos controles volumétricos, facturas, punto de venta ni contraseñas de ningún sistema.</p></div>
+      </details>
+      <details class="qa" name="faq">
+        <summary>¿Cómo calcula el simulador el punto de equilibrio si no tienen mis costos?<span class="qa__i" aria-hidden="true"></span></summary>
+        <div class="qa__a"><p>Con los números que tú capturas: tu <strong>costo puesto en estación</strong> y tu <strong>venta diaria</strong>. Se guardan en tu navegador y no nos llegan. Sin ese costo, el simulador muestra diferencias de precio e ingreso, nunca utilidad.</p><p>Si el precio que simulas queda en o bajo tu costo, bloquea la proyección y lo dice. El ajuste de volumen esperado es un supuesto que ves y puedes cambiar, no una predicción.</p></div>
+      </details>
+      <details class="qa" name="faq">
+        <summary>¿De dónde salen los precios y cada cuánto se actualizan?<span class="qa__i" aria-hidden="true"></span></summary>
+        <div class="qa__a"><p>Del padrón público de precios al público que publica la <strong>Comisión Nacional de Energía (CNE)</strong>, con lo que cada estación reporta. Se procesa todos los días por la mañana y cada precio conserva la fecha del corte en que se publicó.</p><p>No completamos precios faltantes ni estimamos los de ninguna estación.</p></div>
+      </details>
+      <details class="qa" name="faq">
+        <summary>¿Hay que instalar algo en la estación o firmar un plazo forzoso?<span class="qa__i" aria-hidden="true"></span></summary>
+        <div class="qa__a"><p>No se instala nada: la instancia abre en el navegador del escritorio o del celular y se puede agregar a la pantalla de inicio.</p><p>El pago mensual no tiene plazo forzoso; se cancela con 30 días naturales de aviso. En el pago anual la tarifa queda congelada 12 meses y, si cancelas, se devuelven de forma proporcional los meses no transcurridos.</p></div>
+      </details>
+      <details class="qa" name="faq">
+        <summary>¿Cómo solicito el diagnóstico de mi estación antes de contratar?<span class="qa__i" aria-hidden="true"></span></summary>
+        <div class="qa__a"><p>Envía tu permiso CRE por WhatsApp al <span class="mono">33 1177 6490</span> o por correo a <span class="mono">lbgas23@gmail.com</span>. Recibes el diagnóstico de tu radio en una hoja PDF y una demostración en video de cinco minutos, sin costo y sin compromiso.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ CIERRE ============================ -->
+<section class="band close" aria-labelledby="close-title">
+  <div class="wrap close__in">
+    <div class="reveal">
+      <h2 id="close-title">Antes de bajar diez centavos mañana, mira quién está realmente en tu radio.</h2>
+      <p class="lede">Mándanos tu permiso CRE y te regresamos el diagnóstico de tu plaza.</p>
+    </div>
+    <div class="close__ctas reveal">
+      <a class="btn btn--wa" href="https://wa.me/523311776490?text=Hola%2C%20Lic.%20Bautista.%20Antes%20de%20mover%20mi%20precio%20quiero%20ver%20qui%C3%A9n%20est%C3%A1%20en%20mi%20radio.%0APermiso%20CRE%3A%20%0AMunicipio%20y%20estado%3A%20" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-chat"/></svg>WhatsApp · 33 1177 6490</a>
+      <a class="btn btn--ghost" href="mailto:lbgas23@gmail.com?subject=Diagn%C3%B3stico%20de%20mi%20estaci%C3%B3n%20%C2%B7%20LB%20GAS%2023&amp;body=Hola%2C%20Lic.%20Bautista%3A%0A%0AQuiero%20el%20diagn%C3%B3stico%20de%20mi%20plaza.%0A%0APermiso%20CRE%3A%20%0AMunicipio%20y%20estado%3A%20%0ANombre%20y%20tel%C3%A9fono%3A%20%0A"><svg aria-hidden="true"><use href="#i-mail"/></svg>Correo · lbgas23@gmail.com</a>
+      <p class="contact-line">Atención directa del Lic. Luis Bautista</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ============================ PIE ============================ -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__grid">
+      <div>
+        <a class="brand" href="#inicio"><svg class="brand__mark" aria-hidden="true"><use href="#mark"/></svg><span class="brand__txt"><span class="brand__name">LB GAS 23 · Servicio Bautista</span><span class="brand__sub">Monitor de Precios</span></span></a>
+        <p class="lede">Lic. Luis Bautista · Guadalajara, Jalisco</p>
+      </div>
+      <div>
+        <h3>Contacto</h3>
+        <ul>
+          <li><a href="https://wa.me/523311776490?text=Hola%2C%20Lic.%20Bautista.%20Tengo%20una%20pregunta%20sobre%20LB%20GAS%2023%20%C2%B7%20Monitor%20de%20Precios%3A%20" target="_blank" rel="noopener">WhatsApp <span class="mono">33 1177 6490</span></a></li>
+          <li><a href="mailto:lbgas23@gmail.com"><span class="mono">lbgas23@gmail.com</span></a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Sitio</h3>
+        <ul>
+          <li><a href="#capacidades">Capacidades</a></li>
+          <li><a href="#planes">Planes</a></li>
+          <li><a href="#preguntas">Preguntas frecuentes</a></li>
+          <li><a href="/cuenta/">Mi cuenta</a></li>
+          <li><a href="/legal/terminos.html">Términos y Condiciones</a></li>
+          <li><a href="/legal/privacidad.html">Aviso de Privacidad</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot__legal">
+      <p>Origen de los datos: padrón público de precios al público de la Comisión Nacional de Energía (CNE). LB GAS 23 es un servicio independiente; no está afiliado a la CNE, a la SENER ni a la Profeco.</p>
+      <p>La Estrategia Nacional para Estabilizar el Precio de la Gasolina Regular y el Diésel es un pacto voluntario entre el Gobierno Federal y el sector gasolinero. Sus referencias se citan con fines informativos.</p>
+      <p>© 2026 LB GAS 23 · Servicio Bautista.</p>
+    </div>
+  </div>
+</footer>
+
+
+
+<script type="module" src="js/calculadora.js"></script>
+</body>
+</html>
