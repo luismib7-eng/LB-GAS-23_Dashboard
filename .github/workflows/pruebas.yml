@@ -1,0 +1,50 @@
+# Pruebas automáticas del sitio con suscripción. Corre en cada push que toque
+# código y en cada Pull Request. No corre con los commits del corte diario
+# (solo cambian datos), para no gastar minutos de Actions.
+name: Pruebas
+
+on:
+  push:
+    paths-ignore:
+      - "*.csv"
+      - "*.xlsx"
+      - "clientes/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Pruebas automáticas (precios, entidades, webhooks, API, recorte de datos)
+        run: node --test tests/*.test.mjs
+
+      - name: Pruebas del publicador de X y de las alertas por correo
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Borrador del post de X con el corte del repositorio
+        run: python3 scripts/publicar_x.py --origen . --max-dias 100000
+
+      - name: Construir el sitio y comprobar que no publica datos
+        run: node scripts/construir_web.mjs
+
+      - name: Generar el recorte por entidad sin subirlo
+        run: python3 scripts/publicar_r2.py --origen . --salida "$RUNNER_TEMP/r2" --sin-subir
+
+      - name: Auditoría del repositorio (sin navegador)
+        # auditoria.py termina con código 1 si encuentra algún crítico.
+        run: python3 auditoria.py . --sin-navegador

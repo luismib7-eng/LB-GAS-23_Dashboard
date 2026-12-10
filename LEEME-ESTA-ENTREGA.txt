@@ -1,140 +1,95 @@
-LB GAS 23 - ENTREGA DEL LUNES 7 DE DICIEMBRE DE 2026
-====================================================
-Paquete: LBGAS23_auditoria_2026-12-07.zip   (el anterior fue el del 30 de noviembre)
-Base del clon: commit "Precios 2026-12-06" (2e93027), corte del 6 de diciembre.
+LB GAS 23 - ENTREGA DEL JUEVES 10 DE DICIEMBRE DE 2026 (se suma a la del 9)
+==========================================================================
+Paquete: LBGAS23_saas_2026-12-10b.zip · rama `saas-suscripcion` (Pull Request a main)
 
-QUE HAY QUE HACER
------------------
-Reemplazar en la RAIZ del repositorio los TRES archivos de este ZIP:
+NUEVO: PUBLICACIONES EN X Y ALERTAS POR CORREO
+  - scripts/publicar_x.py: post diario somero para X (promedios, tope del
+    pacto voluntario, movimiento estatal), sin nombrar estaciones. BORRADOR
+    hasta que pongas las llaves de X y la variable X_PUBLICAR = si.
+  - scripts/alertas_suscriptores.py + /api/alertas + seccion «Alertas por
+    correo» en Mi cuenta: el cliente con plan recibe cada mañana los cambios de
+    sus estaciones y de los competidores de su radio. La prueba gratis ve la
+    invitacion a contratar.
+  - .github/workflows/publicar-x.yml: corre solo despues de cada corte exitoso.
+  - supabase/migrations/20261210000000_alertas.sql: ejecutar en Supabase.
+  - Guia: docs/X-Y-ALERTAS.md
 
-    index.html
-    sw.js
-    auditoria.py
+ARCHIVO ACUMULATIVO NUEVO: publicaciones_x.csv (bitacora de posts). Lo escribe
+el workflow; igual que historico.csv, NO viaja en los ZIP de entrega.
 
-El ZIP es PLANO: no trae carpeta envolvente. Si al descomprimir aparece una
-carpeta, sube el CONTENIDO, no la carpeta (error 2).
+LB GAS 23 - ENTREGA DEL MIERCOLES 9 DE DICIEMBRE DE 2026
+========================================================
+Paquete: LBGAS23_saas_2026-12-09.zip   (el anterior fue el del 7 de diciembre)
+Base del clon: commit "Precios 2026-12-08" (b5f6ad6).
+Tambien esta en la rama `saas-suscripcion` del repositorio (ver abajo).
 
-Nada que dar de baja en esta entrega: no hay ninguna linea de `git rm`.
+QUE ES
+------
+Suscripcion en autoservicio: sitio comercial con cuentas (Supabase), cobro con
+Stripe (mensual con tarjeta; anual con tarjeta o SPEI), datos privados en
+Cloudflare R2 y el tablero detras de sesion. Guia completa: docs/SAAS.md.
+
+NADA de esto se activa solo. Mientras no configures las cuentas (docs/SAAS.md,
+seccion 4), el repositorio funciona EXACTAMENTE igual que hoy: el corte diario,
+GitHub Pages y clientes/ siguen igual. El paso nuevo del workflow (R2) se omite
+solo si no hay secretos de R2.
+
+DOS FORMAS DE INTEGRARLO (elige una)
+------------------------------------
+A) Recomendada: en GitHub, abre un Pull Request de la rama `saas-suscripcion`
+   hacia `main` y fusionalo. Solo trae codigo: no toca ningun archivo de datos,
+   asi que no hay riesgo para la serie aunque main haya avanzado con cortes.
+
+B) Con este ZIP: reemplaza en la RAIZ del repositorio todo lo que trae. El ZIP es
+   PLANO (sin carpeta envolvente, error 2). Trae carpetas nuevas: web/,
+   functions/, lib/, supabase/, scripts/, tests/, docs/.
 
 QUE NO VIENE, Y POR QUE
 -----------------------
 No viajan historico.csv, movimientos.csv, fallback.csv, catalogo_estaciones.csv,
-conducta.csv, reporte_mercado.csv, historico.xlsx ni clientes/.
-Los dos primeros son irrecuperables y se ACUMULAN (regla 1.2 y error 13); los
-demas los regenera completos el corte diario.
+conducta.csv, reporte_mercado.csv, historico.xlsx, denue.csv ni clientes/.
+Los dos primeros son irrecuperables y se ACUMULAN (regla 1.2); los demas los
+regenera el corte diario (denue.csv no cambio). Subir copias del 8 de diciembre
+encima borraria los cortes posteriores.
 
-denue.csv TAMPOCO viaja, y es deliberado: se comparo contra el del repositorio
-y NO cambio (10,655 filas, un permiso por fila, cruce a 31 m de mediana, 76 m
-el p90, 150 m el maximo). denue.csv solo viaja cuando cambia, porque nadie lo
-regenera.
+ARCHIVOS EXISTENTES QUE CAMBIAN
+-------------------------------
+  sw.js                 v12 -> v13: /api/* pasa directo a la red y no se guarda
+                        en cache. En GitHub Pages no hay /api/ y no cambia nada.
+  .github/workflows/actualizar-datos.yml
+                        + paso "Publicar el corte en el almacenamiento privado
+                          (R2)", DESPUES de guardar el corte en git.
+                        + la regeneracion de clientes/ se apaga con la variable
+                          PUBLICAR_INSTANCIAS_ESTATICAS = no (solo al hacer el corte).
+  auditoria.py          la alerta de "carpeta envolvente" ya no confunde web/
+                        (la landing) con el error 2; lo verdadero se sigue
+                        detectando (probado en los dos sentidos).
+  README.md             nota al inicio que remite a docs/SAAS.md.
+  .gitignore            dist/, node_modules/, .dev.vars, .env.
 
-QUE CAMBIO
-----------
-1. index.html - ERROR 29 (nuevo, critico). La insignia de precio -"Precio
-   justo", "Cuartil alto", "Riesgo de exhibicion"- se calculaba a veces contra
-   el vecindario de OTRA estacion, a cientos de kilometros.
+index.html NO cambia. La version con sesion se construye a partir de el.
 
-   bandaLocal() memoriza las bandas de percentil en bandaCache con la llave
-   `etiqueta|producto|n`. En alcance "radio" la etiqueta es la MISMA cadena
-   para todo el pais -"5 km a la redonda"-, asi que la llave quedaba reducida
-   al numero de vecinos: 321 estaciones del corte del 6 de diciembre caen en
-   "5 km a la redonda|regular|8". La primera en pintarse dejaba su banda y
-   todas las demas recibian sus percentiles.
+ALERTA ESPERADA EN LA PROXIMA AUDITORIA
+---------------------------------------
+"El arbol tiene 2 versiones de sw.js" (raiz v13, clientes/ v12). Se cierra sola
+con la primera corrida del flujo, que regenera las instancias. Si al dia
+siguiente sigue mixta, el paso de regenerar instancias esta fallando.
 
-   Medido sobre el corte del 6 de diciembre: 10,074 estaciones clasificadas
-   producian solo 308 llaves distintas. 8,995 de ellas (89.3%) recibian una
-   banda con numeros que no son los suyos y 4,770 (47.4%) cambiaban de
-   insignia por eso.
-
-   Medido en el navegador sobre 60 estaciones elegidas al azar:
-
-       antes:   22 de 60 insignias no corresponden al radio de su estacion
-       despues:  0 de 60
-
-   Dos casos concretos:
-     PL/4595 (Juarez, Chihuahua, $19.29) decia "Precio justo" cuando su radio
-       la pone en el 10% mas caro -"Riesgo de exhibicion"-.
-     PL/762  (Saltillo, Coahuila, $23.99) decia "Riesgo de exhibicion" cuando
-       su radio la pone en el 25% mas economico.
-
-   La insignia sale en tres sitios: la tabla del Explorador, la estacion de
-   referencia del panel del radio y cada uno de sus ~40 competidores.
-
-   Arreglo: la llave ahora IDENTIFICA el universo en vez de describirlo
-   (funcion nueva llaveUniverso): radio -> permiso de la estacion;
-   municipio -> (estado)»(municipio), que es la leccion del error 25;
-   estado -> estado; nacional -> MX.
-
-2. index.html - ERROR 30 (nuevo, critico). Los dos selectores geograficos.
-
-   (a) El selector de municipio identificaba la plaza por su NOMBRE, y
-       coincideGeo filtra por ese nombre. A nivel nacional "Juarez" era UNA
-       opcion que entregaba las 232 estaciones de los cuatro municipios
-       homonimos: Chihuahua 185, Nuevo Leon 43, Chiapas 3, Michoacan 1.
-       El Explorador rotulaba "232 estaciones listadas · Juarez", el riel
-       "Brecha $6.20 entre 231 estaciones" como si fuera una plaza, y el
-       precio mas bajo ($18.39, Chihuahua) y el mas alto ($24.59, Nuevo Leon)
-       de la supuesta plaza estaban en estados distintos. 103 nombres de
-       municipio existen en dos o mas entidades y 2,583 estaciones del corte
-       (18.7%) viven en uno de ellos; ademas, la lista escondia 137 plazas que
-       no habia forma de aislar (1,405 nombres para 1,542 plazas reales).
-
-       Es el error 25 en el control de navegacion. Ya estaba cerrado en la
-       comparativa y en los chips de plaza; faltaba aqui.
-
-       Despues: cuatro opciones -"Juarez, Chihuahua", "Juarez, Nuevo Leon",
-       "Juarez, Chiapas", "Juarez, Michoacan"- que entregan 185, 43, 3 y 1, y
-       cada una una sola entidad. Al elegir una plaza se fija tambien su
-       estado, que es lo que aplicarPlaza ya hacia.
-
-   (b) Las etiquetas de los dos selectores contaban REGISTROS sobre
-       state.rows, que son los 7 cortes:
-
-           "Sin ubicacion (147)"     -> el clic entrega 21 estaciones
-           "Sin municipio (5,259)"   -> el clic entrega 752 estaciones
-           en Baja California Sur, "Sin municipio (602)" -> 86 estaciones
-
-       Factor 7.00 exacto. Es el de los errores 6, 15, 18, 21, 22, 24, 26 y
-       27, por octava vez, ahora en un control de navegacion -que tambien hace
-       una promesa numerica, error 25-. Despues: "(21)" y "(752 estaciones)",
-       y el clic entrega esas mismas.
-
-3. auditoria.py - comprobaciones nuevas, atadas a los dos errores:
-     · 6 centinelas (2 del error 29, 4 del error 30);
-     · bloque FUNCIONAL: Python elige 10 estaciones que comparten numero de
-       vecinos con otra de clase distinta -el caso que PUEDE fallar, leccion
-       del error 28- y compara la insignia que el navegador pinto contra el
-       percentil que Python calcula sobre el radio real de esa estacion;
-     · bloque FUNCIONAL: Python elige las tres plazas homonimas con mas
-       parque, la sonda las selecciona en el tablero y se exige que el clic
-       entregue el parque que la opcion promete y UNA sola entidad. Si el
-       selector solo ofrece el nombre suelto -que es el defecto- la sonda lo
-       mide igual, para que la comprobacion no se salte el caso roto.
-     · bloque FISCAL nuevo (el candado que quedo pendiente el 30 de
-       noviembre): recorre TODO lo publicable -no una lista fija de nombres,
-       que es la trampa de los errores 19 y 20- y busca la FORMA de una CLABE,
-       de un RFC de persona fisica y de una cuenta NN-NNNNNNNN-N. Por forma,
-       nunca por valor: guardar el hash del valor real seria peor.
-       Probado en los dos sentidos: 0 hallazgos sobre los 66 archivos
-       publicables de la raiz, y 3 de 3 sobre un arbol de prueba sembrado.
-
-4. sw.js - VERSION a lbgas23-v12, para que el tablero avise de la version
-   nueva. Sube el AVISO, no la entrega: con stale-while-revalidate el usuario
-   recibe el archivo nuevo en la segunda visita.
-
-UNA ALERTA ESPERADA DESPUES DE SUBIR ESTE ZIP
----------------------------------------------
-Al subir solo la raiz, el arbol queda con sw.js en dos versiones: v12 en la
-raiz y v11 en clientes/. auditoria.py lo reporta como ALERTA -no critico- y lo
-explica. La primera corrida del flujo diario regenera clientes/ con
-preparar_cliente.py, que copia sw.js, y la alerta se cierra sola.
-Si al dia siguiente sigue mixta, el paso de regenerar instancias esta fallando.
-
-VERIFICACION DE ESTA ENTREGA
+VERIFICADO ANTES DE ENTREGAR
 ----------------------------
-    python3 auditoria.py .
+  - 52 pruebas automaticas en verde: node --test tests/*.test.mjs
+  - El recorte que sirve /api/datos para las 6 entidades de ENERSO es IDENTICO,
+    fila por fila, al de clientes/enerso/ en los 5 archivos.
+  - Migracion SQL ejecutada dos veces en PostgreSQL 16 (idempotente); RLS
+    probado: un usuario no puede darse acceso ni ver eventos de Stripe.
+  - Navegador (Chrome): sin sesion /app/ manda a /cuenta/; con la cortesia de
+    ENERSO el tablero carga "Sincronizado" con solo sus 6 entidades; sin plan
+    muestra la pantalla de planes; landing sin desbordamiento a 390 px.
+  - dist/ (lo que publica Cloudflare) sin un solo archivo de datos ni llaves.
+  - auditoria.py: 0 criticos; la unica alerta es la de sw.js descrita arriba.
 
-Sobre el arbol de esta entrega: 0 criticos, 1 alerta (la de sw.js de arriba),
-6 avisos, 37 comprobaciones en verde. El bloque FUNCIONAL si corrio.
-Sobre el clon SIN arreglar, la misma auditoria sale con 9 criticos: los 6
-centinelas y las 3 mediciones nuevas. Se probo en los dos sentidos.
+LO QUE TIENES QUE DECIDIR / HACER TU
+------------------------------------
+docs/SAAS.md secciones 8 (lista de produccion) y 10 (decisiones pendientes):
+comprar lbgas.mx, redactar Terminos y Aviso de Privacidad (web/legal/, son
+plantillas con marcadores), IVA en zona fronteriza, titular de Stripe.

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es-MX" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi cuenta · LB GAS 23 · Monitor de Precios</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#090D12">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/cuenta.css">
+<script src="/vendor/supabase.js" defer></script>
+<script src="/js/sesion.js" defer></script>
+<script type="module" src="/js/cuenta.js"></script>
+</head>
+<body class="cuenta">
+
+<header class="topbar">
+  <div class="wrap topbar__in">
+    <a class="brand" href="/" aria-label="LB GAS 23 · Monitor de Precios, inicio">
+      <span class="brand__txt"><span class="brand__name">LB GAS 23</span><span class="brand__sub">Monitor de Precios</span></span>
+    </a>
+    <nav class="cuenta__nav" aria-label="Cuenta">
+      <a href="/#planes">Planes</a>
+      <a class="btn btn--ghost btn--sm" id="btnTablero" href="/app/" hidden>Abrir tablero</a>
+      <button class="btn btn--ghost btn--sm" id="btnSalir" type="button" hidden>Salir</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap cuenta__main" id="contenido">
+  <p class="aviso" id="aviso" role="status" hidden></p>
+  <p class="aviso aviso--prueba" id="avisoModoPrueba" hidden>Modo de prueba de Stripe: no se hacen cargos reales. Usa la tarjeta 4242 4242 4242 4242.</p>
+
+  <!-- ===================== Entrar ===================== -->
+  <section class="tarjeta" id="secLogin" hidden aria-labelledby="loginTitulo">
+    <h1 id="loginTitulo">Entra a tu cuenta</h1>
+    <p class="lede">Te enviamos un enlace de acceso a tu correo. Sin contraseñas. Si es tu primera vez, la cuenta se crea con ese mismo enlace.</p>
+    <form id="formLogin" class="form" novalidate>
+      <label for="loginCorreo">Correo electrónico</label>
+      <input id="loginCorreo" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="nombre@empresa.mx">
+      <button class="btn btn--wa" type="submit">Enviarme el enlace de acceso</button>
+    </form>
+    <div id="bloqueGoogle" hidden>
+      <p class="separador"><span>o</span></p>
+      <button class="btn btn--ghost" type="button" id="btnGoogle">Entrar con Google</button>
+    </div>
+    <p class="nota">Al crear tu cuenta aceptas los <a href="/legal/terminos.html">Términos y Condiciones</a> y el <a href="/legal/privacidad.html">Aviso de Privacidad</a>.</p>
+  </section>
+
+  <section class="tarjeta" id="secEnviado" hidden aria-labelledby="enviadoTitulo">
+    <h1 id="enviadoTitulo">Revisa tu correo</h1>
+    <p class="lede">Enviamos el enlace a <strong id="enviadoA"></strong>. Ábrelo en este mismo dispositivo. Si no llega en un par de minutos, revisa la carpeta de spam.</p>
+    <button class="btn btn--ghost" type="button" id="btnOtroCorreo">Usar otro correo</button>
+  </section>
+
+  <section class="tarjeta" id="secSinConfigurar" hidden>
+    <h1>Acceso en configuración</h1>
+    <p class="lede">El servicio de cuentas todavía no está configurado en este sitio. Escríbenos y te damos acceso.</p>
+  </section>
+
+  <!-- ===================== Panel ===================== -->
+  <div id="secPanel" hidden>
+    <section class="tarjeta" id="acceso" aria-labelledby="accesoTitulo">
+      <div class="tarjeta__cab">
+        <h1 id="accesoTitulo">Tu acceso</h1>
+        <span class="chip" id="accesoChip"></span>
+      </div>
+      <p class="lede" id="accesoTexto"></p>
+      <p class="aviso aviso--error" id="accesoErrorPago" hidden></p>
+      <dl class="datos" id="accesoDatos"></dl>
+      <div class="acciones">
+        <a class="btn btn--wa" id="btnAbrirTablero" href="/app/" hidden>Abrir el tablero</a>
+        <button class="btn btn--ghost" type="button" id="btnPortal" hidden>Administrar suscripción y pagos</button>
+      </div>
+    </section>
+
+    <section class="tarjeta" id="plan" aria-labelledby="planTitulo" hidden>
+      <h2 id="planTitulo">Elige tu plan</h2>
+      <p class="lede">Se cobran las estaciones que monitoreas. Precios en pesos mexicanos más IVA, sin cargo de implementación. Lista vigente desde el <span id="planVigencia"></span>.</p>
+
+      <div class="prueba" id="bloquePrueba" hidden>
+        <div>
+          <h3>Prueba gratis</h3>
+          <p id="pruebaTexto">Sin tarjeta. Una estación y la entidad que elijas en tu perfil.</p>
+        </div>
+        <button class="btn btn--wa" type="button" id="btnPrueba">Activar prueba gratis</button>
+      </div>
+
+      <form class="calc calc--cuenta" id="formPlan" novalidate>
+        <div class="calc__row">
+          <label for="planN">Estaciones a monitorear: <output id="planNOut" for="planN" class="mono">1</output></label>
+          <input id="planN" type="range" min="1" max="15" step="1" value="1">
+        </div>
+        <fieldset class="calc__row calc__periodo">
+          <legend>Forma de pago</legend>
+          <label><input type="radio" name="periodo" value="mensual" checked> Mensual con tarjeta (se renueva cada mes)</label>
+          <label><input type="radio" name="periodo" value="anual"> Anual anticipado: pago único con tarjeta o transferencia SPEI</label>
+        </fieldset>
+        <p class="calc__total" aria-live="polite"><span class="mono" id="planMonto"></span> <small id="planDetalle"></small></p>
+        <div class="calc__ctas">
+          <button class="btn btn--wa" type="submit" id="btnContratar">Continuar al pago</button>
+        </div>
+        <p class="nota" id="planNota">¿Más de 15 estaciones o una comercializadora? <a href="/#planes">Pide una propuesta</a>.</p>
+      </form>
+    </section>
+
+    <section class="tarjeta" id="perfil" aria-labelledby="perfilTitulo">
+      <h2 id="perfilTitulo">Perfil y facturación</h2>
+      <form id="formPerfil" class="form form--grid" novalidate>
+        <fieldset>
+          <legend>Contacto</legend>
+          <label for="pfNombre">Nombre</label>
+          <input id="pfNombre" name="nombre" autocomplete="name" maxlength="120">
+          <label for="pfEmpresa">Empresa o grupo</label>
+          <input id="pfEmpresa" name="empresa" autocomplete="organization" maxlength="160">
+          <label for="pfTelefono">Teléfono</label>
+          <input id="pfTelefono" name="telefono" autocomplete="tel" maxlength="30" inputmode="tel">
+          <label for="pfTipo">Tu puesto</label>
+          <select id="pfTipo" name="tipo_usuario">
+            <option value="">Elige una opción</option>
+            <option value="dueno">Dueño de estación o de red</option>
+            <option value="supervisor">Supervisor o gerente de estación</option>
+            <option value="distribuidor">Distribuidor o comercializadora</option>
+            <option value="otro">Otro</option>
+          </select>
+        </fieldset>
+
+        <fieldset>
+          <legend>Entidades a monitorear</legend>
+          <p class="nota" id="pfEstadosNota"></p>
+          <div class="estados" id="pfEstados"></div>
+          <p class="error" data-error="estados"></p>
+        </fieldset>
+
+        <fieldset class="fiscal">
+          <legend>Datos para tu CFDI 4.0</legend>
+          <label class="check"><input type="checkbox" id="pfSinFactura"> No requiero factura (CFDI a público en general)</label>
+          <div id="pfFiscales">
+            <label for="pfRfc">RFC</label>
+            <input id="pfRfc" name="rfc" maxlength="13" autocomplete="off" spellcheck="false">
+            <p class="error" data-error="rfc"></p>
+            <label for="pfRazon">Razón social (como en tu constancia de situación fiscal)</label>
+            <input id="pfRazon" name="razon_social" maxlength="254">
+            <p class="error" data-error="razon_social"></p>
+            <label for="pfRegimen">Régimen fiscal</label>
+            <select id="pfRegimen" name="regimen_fiscal"></select>
+            <p class="error" data-error="regimen_fiscal"></p>
+            <label for="pfCp">Código postal fiscal</label>
+            <input id="pfCp" name="cp_fiscal" maxlength="5" inputmode="numeric">
+            <p class="error" data-error="cp_fiscal"></p>
+            <label for="pfUso">Uso del CFDI</label>
+            <select id="pfUso" name="uso_cfdi"></select>
+            <p class="error" data-error="uso_cfdi"></p>
+          </div>
+        </fieldset>
+
+        <div class="acciones">
+          <button class="btn btn--wa" type="submit">Guardar perfil</button>
+          <span class="nota" id="perfilEstado" role="status"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="tarjeta" id="alertas" aria-labelledby="alertasTitulo" hidden>
+      <div class="tarjeta__cab">
+        <h2 id="alertasTitulo">Alertas por correo</h2>
+        <span class="chip" id="alertasChip"></span>
+      </div>
+      <p class="lede" id="alertasTexto"></p>
+      <div id="alertasForm">
+        <form id="formAlertas" class="form form--grid" novalidate>
+          <fieldset>
+            <legend>Cuándo avisarte</legend>
+            <label class="check"><input type="checkbox" id="alActivo"> Enviarme alertas después de cada corte</label>
+            <label for="alUmbral">Cambio mínimo de un competidor para avisarte (pesos por litro)</label>
+            <input id="alUmbral" type="number" min="0.01" max="5" step="0.01" value="0.10" inputmode="decimal">
+            <label class="check"><input type="checkbox" id="alMiembros"> Enviar copia a los usuarios de mi cuenta</label>
+          </fieldset>
+          <fieldset>
+            <legend>Estaciones que vigilo <span class="nota" id="alCupo"></span></legend>
+            <ul class="lista" id="alLista"></ul>
+            <label for="alBuscar">Agregar estación (razón social, municipio o permiso)</label>
+            <input id="alBuscar" type="search" autocomplete="off" placeholder="Escribe al menos 3 letras" maxlength="80">
+            <ul class="lista" id="alResultados"></ul>
+            <p class="nota" id="alBuscarNota"></p>
+          </fieldset>
+          <div class="acciones">
+            <button class="btn btn--wa" type="submit">Guardar alertas</button>
+            <span class="nota" id="alEstado" role="status"></span>
+          </div>
+        </form>
+        <h3>Últimos envíos</h3>
+        <ul class="lista" id="alEnvios"></ul>
+      </div>
+    </section>
+
+    <section class="tarjeta" id="usuarios" aria-labelledby="usuariosTitulo" hidden>
+      <h2 id="usuariosTitulo">Usuarios de tu cuenta</h2>
+      <p class="lede" id="usuariosTexto"></p>
+      <ul class="lista" id="usuariosLista"></ul>
+      <form id="formUsuario" class="form form--linea" novalidate>
+        <label for="usCorreo" class="sr-only">Correo del nuevo usuario</label>
+        <input id="usCorreo" type="email" placeholder="correo@empresa.mx" maxlength="254" required>
+        <button class="btn btn--ghost" type="submit">Invitar</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__legal">
+    <p><a href="/legal/terminos.html">Términos y Condiciones</a> · <a href="/legal/privacidad.html">Aviso de Privacidad</a></p>
+    <p>Origen de los datos: padrón público de precios al público de la Comisión Nacional de Energía (CNE). LB GAS 23 es un servicio independiente; no está afiliado a la CNE, a la SENER ni a la Profeco.</p>
+  </div>
+</footer>
+</body>
+</html>

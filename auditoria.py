@@ -258,12 +258,18 @@ def bloque_estructura(raiz, R):
     if not os.path.exists(wf):
         R.add(CRITICO, "Estructura", "Falta el workflow diario",
               "Sin él no hay corte y la serie deja de acumular.", 2)
-    # Carpeta envolvente: un directorio que contenga otro index.html
+    # Carpeta envolvente: un directorio con otro index.html Y con la firma de
+    # la raíz del repositorio (ETL, service worker o la serie). Desde el 9 de
+    # diciembre de 2026 existen web/ (sitio de la suscripción, con su propia
+    # landing en index.html) y dist/ (salida de construir_web.mjs, fuera de
+    # git): tienen index.html pero no la firma, y no son el error 2.
+    firma = ("xml_a_csv.py", "sw.js", "historico.csv", "preparar_cliente.py")
     for d in os.listdir(raiz):
         p = os.path.join(raiz, d)
         if d in (".git", "clientes", ".github"):
             continue
-        if os.path.isdir(p) and os.path.exists(os.path.join(p, "index.html")):
+        if (os.path.isdir(p) and os.path.exists(os.path.join(p, "index.html"))
+                and any(os.path.exists(os.path.join(p, f)) for f in firma)):
             R.add(ALERTA, "Estructura", "Carpeta envolvente sospechosa: %s/" % d,
                   "El error 2 fue exactamente esto.", 2)
     if not R.por_sev(CRITICO):

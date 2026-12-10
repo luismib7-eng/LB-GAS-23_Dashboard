@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /cuenta/
+Disallow: /api/
+
+Sitemap: https://monitor.lbgas.mx/sitemap.xml

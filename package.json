@@ -1,0 +1,14 @@
+{
+  "name": "lbgas23-monitor",
+  "private": true,
+  "type": "module",
+  "description": "LB GAS 23 · Monitor de Precios — tablero, sitio comercial y API de suscripción",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "construir": "node scripts/construir_web.mjs",
+    "probar": "node --test tests/*.test.mjs",
+    "dev": "node scripts/construir_web.mjs && npx wrangler@3 pages dev dist --r2=DATOS --compatibility-date=2026-12-01",
+    "stripe:configurar": "node scripts/stripe_configurar.mjs",
+    "stripe:escuchar": "stripe listen --forward-to http://localhost:8788/api/webhooks/stripe"
+  }
+}
