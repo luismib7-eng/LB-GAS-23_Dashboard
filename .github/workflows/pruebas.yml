@@ -33,6 +33,12 @@ jobs:
       - name: Pruebas automáticas (precios, entidades, webhooks, API, recorte de datos)
         run: node --test tests/*.test.mjs
 
+      - name: Pruebas del publicador de X y de las alertas por correo
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Borrador del post de X con el corte del repositorio
+        run: python3 scripts/publicar_x.py --origen . --max-dias 100000
+
       - name: Construir el sitio y comprobar que no publica datos
         run: node scripts/construir_web.mjs
 

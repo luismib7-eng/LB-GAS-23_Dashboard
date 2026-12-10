@@ -27,6 +27,7 @@ export const onRequestGet = manejar(async ({ env }) => {
     faltan_anuales: faltanAnuales,
     iva: env.STRIPE_TAX_RATE_IVA ? "configurado" : "sin tasa de IVA en Stripe",
     stripe: llave.startsWith("sk_live_") ? "PRODUCCION" : llave.startsWith("sk_test_") ? "prueba" : "sin llave",
-    datos: r2
+    datos: r2,
+    alertas: String(env.ALERTAS_TOKEN || "").length >= 32 ? "configuradas" : "sin ALERTAS_TOKEN (las alertas por correo no se envían)"
   });
 });

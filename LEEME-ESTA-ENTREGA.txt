@@ -1,3 +1,22 @@
+LB GAS 23 - ENTREGA DEL JUEVES 10 DE DICIEMBRE DE 2026 (se suma a la del 9)
+==========================================================================
+Paquete: LBGAS23_saas_2026-12-10b.zip · rama `saas-suscripcion` (Pull Request a main)
+
+NUEVO: PUBLICACIONES EN X Y ALERTAS POR CORREO
+  - scripts/publicar_x.py: post diario somero para X (promedios, tope del
+    pacto voluntario, movimiento estatal), sin nombrar estaciones. BORRADOR
+    hasta que pongas las llaves de X y la variable X_PUBLICAR = si.
+  - scripts/alertas_suscriptores.py + /api/alertas + seccion «Alertas por
+    correo» en Mi cuenta: el cliente con plan recibe cada mañana los cambios de
+    sus estaciones y de los competidores de su radio. La prueba gratis ve la
+    invitacion a contratar.
+  - .github/workflows/publicar-x.yml: corre solo despues de cada corte exitoso.
+  - supabase/migrations/20261210000000_alertas.sql: ejecutar en Supabase.
+  - Guia: docs/X-Y-ALERTAS.md
+
+ARCHIVO ACUMULATIVO NUEVO: publicaciones_x.csv (bitacora de posts). Lo escribe
+el workflow; igual que historico.csv, NO viaja en los ZIP de entrega.
+
 LB GAS 23 - ENTREGA DEL MIERCOLES 9 DE DICIEMBRE DE 2026
 ========================================================
 Paquete: LBGAS23_saas_2026-12-09.zip   (el anterior fue el del 7 de diciembre)

@@ -128,6 +128,16 @@
     });
   }
 
+  /* Descarga texto (CSV de /api/datos) con el token de la sesión. */
+  function texto(ruta) {
+    var h = {};
+    if (tokenActual) h.Authorization = "Bearer " + tokenActual;
+    return fetch(ruta, { headers: h }).then(function (r) {
+      if (!r.ok) throw { status: r.status, mensaje: "No se pudo descargar " + ruta + " (" + r.status + ")" };
+      return r.text();
+    });
+  }
+
   function volverUrl(volverA) {
     var destino = volverA || (location.pathname + location.search);
     return location.origin + destino;
@@ -171,6 +181,7 @@
     iniciar: iniciar,
     token: function () { return tokenActual; },
     api: api,
+    texto: texto,
     entrarConCorreo: entrarConCorreo,
     entrarConGoogle: entrarConGoogle,
     salir: salir,

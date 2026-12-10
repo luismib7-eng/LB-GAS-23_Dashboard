@@ -338,6 +338,165 @@ function iniciarUsuarios() {
   });
 }
 
+
+/* ---------- alertas por correo ---------- */
+
+let alertas = null;          // respuesta de /api/alertas
+let catalogo = null;         // estaciones del alcance del cliente (permiso → datos)
+let seleccion = [];          // permisos elegidos
+
+/* CSV con comillas (RFC 4180), suficiente para catalogo_estaciones.csv. */
+function parsearCsv(texto) {
+  const filas = [];
+  let fila = [], campo = "", comillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (comillas) {
+      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+      else if (c === '"') comillas = false;
+      else campo += c;
+    } else if (c === '"') comillas = true;
+    else if (c === ",") { fila.push(campo); campo = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && texto[i + 1] === "\n") i++;
+      fila.push(campo); filas.push(fila); fila = []; campo = "";
+    } else campo += c;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  return filas.filter((f) => f.length > 1);
+}
+
+async function cargarCatalogo() {
+  if (catalogo) return catalogo;
+  const filas = parsearCsv((await S.texto("/api/datos/catalogo_estaciones.csv")).replace(/^\uFEFF/, ""));
+  const enc = filas.shift();
+  const i = (n) => enc.indexOf(n);
+  const [ip, ie, im, ies] = [i("Permiso CRE"), i("Estacion"), i("Municipio"), i("Estado")];
+  catalogo = new Map();
+  for (const f of filas) {
+    const p = (f[ip] || "").replace(/\s+/g, "").toUpperCase();
+    if (p) catalogo.set(p, { permiso: p, estacion: f[ie] || "", municipio: f[im] || "", estado: f[ies] || "" });
+  }
+  return catalogo;
+}
+
+function etiquetaEstacion(p) {
+  const e = catalogo && catalogo.get(p);
+  return e ? e.estacion + " · " + e.municipio + ", " + e.estado + " · " + p : p;
+}
+
+function pintarSeleccion() {
+  const lista = $("alLista");
+  lista.replaceChildren();
+  $("alCupo").textContent = "(" + seleccion.length + " de " + alertas.max_estaciones + ")";
+  if (!seleccion.length) {
+    const li = document.createElement("li");
+    li.textContent = "Todavía no eliges estaciones.";
+    lista.append(li);
+  }
+  for (const p of seleccion) {
+    const li = document.createElement("li");
+    const t = document.createElement("span"); t.textContent = etiquetaEstacion(p);
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn btn--ghost btn--sm"; b.textContent = "Quitar";
+    b.addEventListener("click", () => { seleccion = seleccion.filter((x) => x !== p); pintarSeleccion(); });
+    li.append(t, b);
+    lista.append(li);
+  }
+  $("alBuscar").disabled = seleccion.length >= alertas.max_estaciones;
+}
+
+function buscarEstaciones() {
+  const q = $("alBuscar").value.trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const caja = $("alResultados");
+  caja.replaceChildren();
+  if (q.length < 3 || !catalogo) return;
+  const quitar = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const hits = [];
+  for (const e of catalogo.values()) {
+    if (seleccion.includes(e.permiso)) continue;
+    if (quitar(e.estacion + " " + e.municipio + " " + e.permiso).includes(q)) hits.push(e);
+    if (hits.length >= 12) break;
+  }
+  $("alBuscarNota").textContent = hits.length ? "" : "Sin coincidencias dentro de las entidades de tu plan.";
+  for (const e of hits) {
+    const li = document.createElement("li");
+    const t = document.createElement("span"); t.textContent = e.estacion + " · " + e.municipio + ", " + e.estado + " · " + e.permiso;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn btn--ghost btn--sm"; b.textContent = "Agregar";
+    b.addEventListener("click", () => {
+      if (seleccion.length < alertas.max_estaciones && !seleccion.includes(e.permiso)) seleccion.push(e.permiso);
+      $("alBuscar").value = ""; caja.replaceChildren(); pintarSeleccion();
+    });
+    li.append(t, b);
+    caja.append(li);
+  }
+}
+
+const NOMBRE_ENVIO = { enviado: "Enviado", sin_novedad: "Sin cambios que avisar", fallido: "No se pudo enviar", enviando: "En proceso" };
+
+async function pintarAlertas() {
+  const a = datos.acceso;
+  const ver = a.activo && a.es_titular;
+  mostrar("alertas", ver);
+  if (!ver) return;
+  try {
+    alertas = await S.api("/api/alertas");
+  } catch (err) {
+    // Prueba gratis: la sección se ve, con la invitación a contratar.
+    mostrar("alertasForm", false);
+    $("alertasChip").textContent = "Con plan";
+    $("alertasChip").className = "chip chip--warn";
+    $("alertasTexto").textContent = err.error === "requiere_plan"
+      ? "Con un plan contratado recibes cada mañana un correo con los cambios de precio de tus estaciones y de los competidores de su radio."
+      : (err.mensaje || "No se pudieron cargar tus alertas.");
+    return;
+  }
+  mostrar("alertasForm", true);
+  const c = alertas.config;
+  $("alertasChip").textContent = c.activo && c.permisos.length ? "Activas" : "Apagadas";
+  $("alertasChip").className = "chip " + (c.activo && c.permisos.length ? "chip--ok" : "chip--warn");
+  $("alertasTexto").textContent = "Después de cada corte te escribimos a " + alertas.correo +
+    " si cambió el precio de alguna de tus estaciones o el de un competidor a " + alertas.radio_km +
+    " km o menos (en línea recta). Si no hubo cambios, no llega correo.";
+  $("alActivo").checked = c.activo;
+  $("alUmbral").value = Number(c.umbral).toFixed(2);
+  $("alMiembros").checked = c.incluir_miembros;
+  seleccion = c.permisos.slice();
+  try { await cargarCatalogo(); } catch (e) { $("alBuscarNota").textContent = "No se pudo cargar el catálogo de estaciones."; }
+  pintarSeleccion();
+  const ul = $("alEnvios");
+  ul.replaceChildren();
+  if (!alertas.envios.length) {
+    const li = document.createElement("li"); li.textContent = "Todavía no hay envíos."; ul.append(li);
+  }
+  for (const e of alertas.envios) {
+    const li = document.createElement("li");
+    const r = e.resumen || {};
+    li.textContent = fecha(e.fecha_corte + "T12:00:00") + " · " + (NOMBRE_ENVIO[e.estado] || e.estado) +
+      (e.estado === "enviado" ? " · " + (r.cambios_radio || 0) + " cambio(s) en tu radio" : "");
+    ul.append(li);
+  }
+}
+
+function iniciarAlertas() {
+  $("alBuscar").addEventListener("input", buscarEstaciones);
+  $("formAlertas").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const b = e.submitter || e.target.querySelector('button[type="submit"]');
+    ocupado(b, true, "Guardando…");
+    try {
+      await S.api("/api/alertas", { method: "POST", body: {
+        activo: $("alActivo").checked, umbral: Number($("alUmbral").value),
+        incluir_miembros: $("alMiembros").checked, permisos: seleccion } });
+      $("alEstado").textContent = "Guardado.";
+      await pintarAlertas();
+    } catch (err) { aviso(err.mensaje, "error"); }
+    finally { ocupado(b, false); }
+  });
+}
+
 /* ---------- carga ---------- */
 
 async function cargar() {
@@ -346,6 +505,7 @@ async function cargar() {
   pintarPlan();
   pintarPerfil();
   pintarUsuarios();
+  pintarAlertas();
   return datos;
 }
 
@@ -366,6 +526,7 @@ async function principal() {
   iniciarPlan();
   iniciarPerfil();
   iniciarUsuarios();
+  iniciarAlertas();
   $("btnSalir").addEventListener("click", () => S.salir("/"));
 
   let s;
@@ -407,7 +568,7 @@ async function principal() {
     if (datos.faltantes.length) aviso(explicarFaltantes(datos.faltantes));
     $(datos.faltantes.length ? "perfil" : "plan").scrollIntoView({ behavior: "smooth" });
   }
-  if (location.hash === "#plan" || location.hash === "#perfil") $(location.hash.slice(1)).scrollIntoView();
+  if (["#plan", "#perfil", "#alertas"].includes(location.hash)) $(location.hash.slice(1)).scrollIntoView();
 }
 
 document.documentElement.classList.replace("no-js", "js");

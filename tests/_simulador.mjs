@@ -10,7 +10,7 @@ let contador = 0;
 const uuid = () => "00000000-0000-4000-8000-" + String(++contador).padStart(12, "0");
 
 export function nuevoBackend() {
-  const t = { profiles: [], subscriptions: [], miembros: [], stripe_events: [] };
+  const t = { profiles: [], subscriptions: [], miembros: [], stripe_events: [], alertas_config: [], alertas_envios: [] };
   const usuarios = new Map();          // id -> { id, email }
   const tokens = new Map();            // token -> id
   const stripeLlamadas = [];
@@ -20,7 +20,9 @@ export function nuevoBackend() {
     profiles: [["id"], ["stripe_customer_id"]],
     subscriptions: [["id"], ["stripe_subscription_id"], ["stripe_checkout_session_id"]],
     miembros: [["titular_id", "email"]],
-    stripe_events: [["id"]]
+    stripe_events: [["id"]],
+    alertas_config: [["user_id"]],
+    alertas_envios: [["id"], ["user_id", "fecha_corte"]]
   };
 
   function choca(tabla, fila, excepto) {
@@ -47,6 +49,7 @@ export function nuevoBackend() {
       const x = r[f.col];
       if (f.op === "eq") return String(x) === f.val;
       if (f.op === "neq") return String(x) !== f.val;
+      if (f.op === "in") return f.val.replace(/^\(|\)$/g, "").split(",").map(decodeURIComponent).includes(String(x));
       if (f.op === "is") return f.val === "null" ? (x === null || x === undefined) : String(x) === f.val;
       throw new Error("operador no simulado: " + f.op);
     });
@@ -59,6 +62,8 @@ export function nuevoBackend() {
       estados: null, radio_km: 5, max_usuarios: null, creado: ahora, ...f };
     if (tabla === "stripe_events") return { intentos: 1, procesado: null, error: null, recibido: ahora, ...f };
     if (tabla === "miembros") return { creado: ahora, user_id: null, ...f };
+    if (tabla === "alertas_config") return { activo: true, permisos: [], umbral: 0.1, incluir_miembros: false, ...f };
+    if (tabla === "alertas_envios") return { id: uuid(), destinatarios: [], resumen: null, error: null, creado: ahora, ...f };
     return f;
   }
 

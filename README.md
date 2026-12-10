@@ -10,6 +10,11 @@
 > sesión se construye a partir de él (`scripts/construir_web.mjs`). Mientras no
 > se haga el corte de `docs/SAAS.md` §7, `clientes/` y GitHub Pages siguen igual.
 >
+> **Publicaciones en X y alertas por correo — 10 de diciembre de 2026.** Lectura
+> somera del corte en X para prospectos y alertas de fondo por correo para
+> clientes con plan: [`docs/X-Y-ALERTAS.md`](docs/X-Y-ALERTAS.md).
+> `publicaciones_x.csv` es acumulativo: no se sobrescribe con un ZIP.
+>
 > Carpetas nuevas: `web/` (sitio), `functions/` y `lib/` (API), `supabase/`
 > (esquema con RLS), `scripts/` (R2, Stripe, cortesías, construcción), `tests/`
 > (`node --test tests/*.test.mjs`), `docs/`.

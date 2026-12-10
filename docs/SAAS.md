@@ -30,6 +30,7 @@ depende de una cuenta externa, se dice.
 | Datos privados | `scripts/publicar_r2.py` | Sube el corte a R2, recortado por entidad |
 | Stripe | `scripts/stripe_configurar.mjs` | Crea producto, precios, IVA, portal y webhook |
 | Clientes actuales | `scripts/alta_cortesia.mjs` | Acceso manual sin Stripe |
+| Publicaciones en X y alertas por correo | `scripts/publicar_x.py`, `scripts/alertas_suscriptores.py` | Ver `docs/X-Y-ALERTAS.md` |
 | Pruebas | `tests/`, `.github/workflows/pruebas.yml`, `.devcontainer/` | 52 pruebas en Actions + demostración en Codespaces |
 
 ### Premisas del encargo que se corrigieron (diagnóstico del 9 dic)

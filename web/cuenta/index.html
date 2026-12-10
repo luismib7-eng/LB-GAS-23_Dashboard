@@ -162,6 +162,39 @@
       </form>
     </section>
 
+    <section class="tarjeta" id="alertas" aria-labelledby="alertasTitulo" hidden>
+      <div class="tarjeta__cab">
+        <h2 id="alertasTitulo">Alertas por correo</h2>
+        <span class="chip" id="alertasChip"></span>
+      </div>
+      <p class="lede" id="alertasTexto"></p>
+      <div id="alertasForm">
+        <form id="formAlertas" class="form form--grid" novalidate>
+          <fieldset>
+            <legend>Cuándo avisarte</legend>
+            <label class="check"><input type="checkbox" id="alActivo"> Enviarme alertas después de cada corte</label>
+            <label for="alUmbral">Cambio mínimo de un competidor para avisarte (pesos por litro)</label>
+            <input id="alUmbral" type="number" min="0.01" max="5" step="0.01" value="0.10" inputmode="decimal">
+            <label class="check"><input type="checkbox" id="alMiembros"> Enviar copia a los usuarios de mi cuenta</label>
+          </fieldset>
+          <fieldset>
+            <legend>Estaciones que vigilo <span class="nota" id="alCupo"></span></legend>
+            <ul class="lista" id="alLista"></ul>
+            <label for="alBuscar">Agregar estación (razón social, municipio o permiso)</label>
+            <input id="alBuscar" type="search" autocomplete="off" placeholder="Escribe al menos 3 letras" maxlength="80">
+            <ul class="lista" id="alResultados"></ul>
+            <p class="nota" id="alBuscarNota"></p>
+          </fieldset>
+          <div class="acciones">
+            <button class="btn btn--wa" type="submit">Guardar alertas</button>
+            <span class="nota" id="alEstado" role="status"></span>
+          </div>
+        </form>
+        <h3>Últimos envíos</h3>
+        <ul class="lista" id="alEnvios"></ul>
+      </div>
+    </section>
+
     <section class="tarjeta" id="usuarios" aria-labelledby="usuariosTitulo" hidden>
       <h2 id="usuariosTitulo">Usuarios de tu cuenta</h2>
       <p class="lede" id="usuariosTexto"></p>

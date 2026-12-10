@@ -18,6 +18,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { nuevoBackend, bucketLocal } from "../_simulador.mjs";
 import { firmar } from "../../lib/stripe.js";
+import { cuentasParaAlertas } from "../../lib/alertas.js";
+import { execFileSync } from "node:child_process";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIST = path.join(RAIZ, "dist");
@@ -122,9 +124,28 @@ function paginaEntrar(url) {
 <button onclick="${sesionJs(titular, "enerso@ejemplo.mx", "/cuenta/").replace(/"/g, "&quot;")}">Mismo cliente → Mi cuenta</button>
 <button onclick="${sesionJs(sinPlan, "sinplan@ejemplo.mx", "/cuenta/").replace(/"/g, "&quot;")}">Usuario sin plan → Mi cuenta</button>
 <a href="/demo/?nuevo=1">Usuario nuevo (para probar prueba gratis o compra desde cero)</a>
+<h2>Alertas por correo</h2>
+<p>Configura estaciones en «Mi cuenta → Alertas por correo» y luego genera los correos del corte (no se envían: se muestran aquí).</p>
+<a href="/demo/alertas">Ver los correos de alertas del corte</a>
 <h2>Transferencias SPEI pendientes</h2>
 ${lista || "<p>Ninguna. Aparecen aquí cuando compras un plan anual y eliges «transferencia».</p>"}
 <p><a href="/">Ir a la landing</a> <a href="/api/salud">/api/salud</a></p>`);
+}
+
+function paginaAlertas() {
+  const cuentas = cuentasParaAlertas({ configs: b.tablas.alertas_config, subs: b.tablas.subscriptions,
+    perfiles: b.tablas.profiles, miembros: b.tablas.miembros }, env);
+  if (!cuentas.length) return pagina("Alertas del corte", "<p>Ninguna cuenta con alertas activas y estaciones elegidas.</p><a href=\"/demo/\">Volver</a>");
+  const tmp = fs.mkdtempSync("/tmp/lbgas23-alertas-");
+  fs.writeFileSync(path.join(tmp, "cuentas.json"), JSON.stringify({ cuentas }));
+  const salida = execFileSync("python3", [path.join(RAIZ, "scripts/alertas_suscriptores.py"), "--origen", RAIZ,
+    "--sin-enviar", "--cuentas", path.join(tmp, "cuentas.json"), "--html-dir", tmp], { env: { ...process.env, SITIO_URL: origenActual } }).toString();
+  const correos = fs.readdirSync(tmp).filter((f) => f.endsWith(".html"))
+    .map((f) => fs.readFileSync(path.join(tmp, f), "utf8")).map((h) =>
+      `<iframe style="width:100%;height:560px;background:#fff;border:0;border-radius:8px" srcdoc="${h.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"></iframe>`).join("");
+  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return pagina("Alertas del corte", (correos || "<p>Hoy no hubo cambios que avisar a ninguna cuenta.</p>") +
+    `<details><summary>Salida del script</summary><pre style="white-space:pre-wrap">${esc(salida)}</pre></details><a href="/demo/">Volver</a>`);
 }
 
 function paginaPagar(url) {
@@ -197,6 +218,7 @@ const rutas = {
   "/api/prueba": () => import("../../functions/api/prueba.js"),
   "/api/miembros": () => import("../../functions/api/miembros.js"),
   "/api/salud": () => import("../../functions/api/salud.js"),
+  "/api/alertas": () => import("../../functions/api/alertas.js"),
 };
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".txt": "text/plain", ".xml": "application/xml" };
@@ -242,6 +264,7 @@ http.createServer(async (req, res) => {
     if (url.pathname.startsWith("/supa/")) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end("{}"); }
     if (url.pathname === "/demo" || url.pathname === "/demo/") return html(res, paginaEntrar(url));
     if (url.pathname === "/demo/pagar" && req.method === "GET") return html(res, paginaPagar(url));
+    if (url.pathname === "/demo/alertas") return html(res, paginaAlertas());
     if (url.pathname === "/demo/pagar" && req.method === "POST") {
       const destino = await procesarPago(new URLSearchParams(cuerpo.toString()));
       res.writeHead(303, { Location: destino || "/cuenta/" }); return res.end();
