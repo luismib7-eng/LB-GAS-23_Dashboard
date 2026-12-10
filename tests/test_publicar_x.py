@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Pruebas del publicador de X y de las alertas por correo (python3 -m unittest)."""
+import contextlib
 import copy
 import csv
 import io
@@ -112,14 +113,16 @@ class Bitacora(unittest.TestCase):
     def test_borrador_no_llama_a_la_red(self):
         with mock.patch("urllib.request.urlopen", side_effect=AssertionError("no debía llamar a X")), \
              mock.patch.object(sys, "argv", ["publicar_x.py", "--origen", RAIZ, "--max-dias", "100000"]), \
-             mock.patch.dict(os.environ, {"X_API_KEY": "k", "X_API_SECRET": "s", "X_ACCESS_TOKEN": "t", "X_ACCESS_TOKEN_SECRET": "u"}):
+             mock.patch.dict(os.environ, {"X_API_KEY": "k", "X_API_SECRET": "s", "X_ACCESS_TOKEN": "t", "X_ACCESS_TOKEN_SECRET": "u"}), \
+             contextlib.redirect_stdout(io.StringIO()):
             px.main()
 
     def test_publicar_sin_llaves_no_llama_a_la_red(self):
         limpio = {k: v for k, v in os.environ.items() if not k.startswith("X_")}
         with mock.patch("urllib.request.urlopen", side_effect=AssertionError("no debía llamar a X")), \
              mock.patch.object(sys, "argv", ["publicar_x.py", "--origen", RAIZ, "--publicar", "--max-dias", "100000"]), \
-             mock.patch.dict(os.environ, limpio, clear=True):
+             mock.patch.dict(os.environ, limpio, clear=True), \
+             contextlib.redirect_stdout(io.StringIO()):
             px.main()
 
     def test_publicar_firma_y_anota(self):
@@ -141,8 +144,9 @@ class Bitacora(unittest.TestCase):
         with mock.patch("urllib.request.urlopen", side_effect=falso), \
              mock.patch.object(sys, "argv", ["publicar_x.py", "--origen", d, "--publicar", "--max-dias", "100000"]), \
              mock.patch.dict(os.environ, {"X_API_KEY": "k", "X_API_SECRET": "s", "X_ACCESS_TOKEN": "t", "X_ACCESS_TOKEN_SECRET": "u"}):
-            px.main()
-            px.main()   # segunda vez: ya publicado, no vuelve a llamar
+            with contextlib.redirect_stdout(io.StringIO()):
+                px.main()
+                px.main()   # segunda vez: ya publicado, no vuelve a llamar
         self.assertEqual(visto["url"], "https://api.x.com/2/tweets")
         self.assertTrue(visto["auth"].startswith("OAuth "))
         self.assertLessEqual(px.peso_x(visto["cuerpo"]["text"]), 280)
