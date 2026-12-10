@@ -30,7 +30,7 @@ depende de una cuenta externa, se dice.
 | Datos privados | `scripts/publicar_r2.py` | Sube el corte a R2, recortado por entidad |
 | Stripe | `scripts/stripe_configurar.mjs` | Crea producto, precios, IVA, portal y webhook |
 | Clientes actuales | `scripts/alta_cortesia.mjs` | Acceso manual sin Stripe |
-| Pruebas | `tests/` | 52 pruebas automáticas + prueba de navegador opcional |
+| Pruebas | `tests/`, `.github/workflows/pruebas.yml`, `.devcontainer/` | 52 pruebas en Actions + demostración en Codespaces |
 
 ### Premisas del encargo que se corrigieron (diagnóstico del 9 dic)
 
@@ -241,6 +241,42 @@ exponga secretos; además, que la construcción no publique datos ni llaves y qu
 Prueba de navegador (opcional, requiere Playwright): instrucciones al inicio de
 `tests/e2e/navegador.py`. Levanta el sitio construido con datos reales recortados y verifica
 que el tablero carga solo las 6 entidades de ENERSO a través de la API.
+
+### 5.1 bis · En GitHub, sin crear ninguna cuenta
+
+**GitHub Pages no sirve para probar esto**: solo publica archivos estáticos y la cuenta, el
+cobro y los datos necesitan la API. En GitHub hay dos formas que sí funcionan:
+
+**a) Pruebas automáticas en Actions.** `.github/workflows/pruebas.yml` corre las pruebas, la
+construcción del sitio, el recorte por entidad y la auditoría en cada push con código y en
+cada Pull Request. El resultado aparece como palomita verde o tache rojo junto al commit y
+en la pestaña *Actions*. No corre con los commits del corte diario (solo traen datos).
+
+**b) Demostración navegable en Codespaces.** Repositorio → botón verde **Code** → pestaña
+**Codespaces** → elige la rama → **Create codespace**. Al terminar de arrancar (2–4 minutos
+la primera vez) se abre el puerto 8799; si no, pestaña *Puertos* → 8799 → icono de globo.
+Entra a **`/demo/`**:
+
+| Botón | Qué pruebas |
+|---|---|
+| Cliente con cortesía (ENERSO) → tablero | El tablero con sesión, con solo sus 6 entidades |
+| Usuario nuevo | Perfil y CFDI, prueba gratis, compra mensual o anual desde cero |
+| Usuario sin plan | La pantalla que ve quien no tiene plan |
+| Confirmar transferencia | Llega el SPEI de una anualidad pendiente |
+
+En la demo, Supabase y Stripe están **simulados en memoria**: el pago abre una página local
+«Pago simulado» y el portal una página «Portal de pagos simulado» (cambiar estaciones,
+cancelar, simular un cobro rechazado). Las funciones de la API y los datos sí son los reales.
+El enlace mágico por correo no llega (no hay correo); por eso se entra desde `/demo/`. Todo
+se borra al apagar el codespace. Las horas de Codespaces del plan gratuito de GitHub alcanzan
+de sobra para esto; apágalo al terminar (*Code → Codespaces → Stop*).
+
+En tu computadora lo mismo: `bash .devcontainer/arrancar-demo.sh` y abre
+`http://127.0.0.1:8799/demo/`.
+
+**La prueba con Stripe y Supabase de verdad** (cobro en modo de prueba, correo de acceso,
+webhook real) necesita las cuentas de la sección 4: Cloudflare Pages se conecta a este
+repositorio y publica una vista previa por cada rama, así que también se maneja desde GitHub.
 
 ### 5.2 Tarjetas de prueba
 

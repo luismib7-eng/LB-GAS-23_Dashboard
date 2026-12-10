@@ -1,0 +1,15 @@
+{
+  "name": "LB GAS 23 · demostración de la suscripción",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.11" }
+  },
+  "postStartCommand": "bash .devcontainer/arrancar-demo.sh",
+  "forwardPorts": [8799],
+  "portsAttributes": {
+    "8799": { "label": "Demostración", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["docs/SAAS.md"] }
+  }
+}
